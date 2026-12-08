@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="自由监督" />
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+<title>自由监督</title>
+<style>
+:root {
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --card-2: #F7F7FA;
+  --text: #111827;
+  --muted: #6B7280;
+  --border: rgba(15, 23, 42, 0.08);
+  --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+  --tab-bg: rgba(255, 255, 255, 0.86);
+  --blue: #007AFF;
+  --green: #16A34A;
+  --green-soft: rgba(22, 163, 74, 0.12);
+  --amber: #EA580C;
+  --amber-soft: rgba(234, 88, 12, 0.13);
+  --red: #DC2626;
+  --red-soft: rgba(220, 38, 38, 0.12);
+  --purple: #6D28D9;
+  --purple-soft: rgba(109, 40, 217, 0.12);
+  --pill-bg: #EFEFF4;
+  --input-bg: #F3F4F6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1C1C1E;
+    --card-2: #262629;
+    --text: #F9FAFB;
+    --muted: #9CA3AF;
+    --border: rgba(255, 255, 255, 0.10);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --tab-bg: rgba(28, 28, 30, 0.86);
+    --blue: #0A84FF;
+    --green: #30D158;
+    --green-soft: rgba(48, 209, 88, 0.16);
+    --amber: #FF9F0A;
+    --amber-soft: rgba(255, 159, 10, 0.18);
+    --red: #FF453A;
+    --red-soft: rgba(255, 69, 58, 0.18);
+    --purple: #A78BFA;
+    --purple-soft: rgba(167, 139, 250, 0.18);
+    --pill-bg: #2C2C2E;
+    --input-bg: #2C2C2E;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 15px; line-height: 1.45;
+  overscroll-behavior-y: none;
+}
+.app {
+  max-width: 520px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 92px);
+}
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.topbar h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
+.topbar .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.icon-btn {
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  width: 38px; height: 38px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 17px; cursor: pointer; box-shadow: var(--shadow);
+}
+.icon-btn:active { transform: scale(0.94); }
+
+/* Status Hero Banner */
+.hero {
+  border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
+  border: 1px solid var(--border); background: var(--card); box-shadow: var(--shadow);
+}
+.hero.ok { border-color: rgba(22,163,74,0.28); background: linear-gradient(135deg, var(--card), var(--green-soft)); }
+.hero.commit { border-color: rgba(234,88,12,0.4); background: linear-gradient(135deg, var(--card), var(--amber-soft)); }
+.hero.locked { border-color: rgba(220,38,38,0.45); background: linear-gradient(135deg, var(--card), var(--red-soft)); }
+.hero-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hero-badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; display: inline-block; }
+.hero.ok .hero-badge { background: var(--green-soft); color: var(--green); }
+.hero.commit .hero-badge { background: var(--amber-soft); color: var(--amber); }
+.hero.locked .hero-badge { background: var(--red-soft); color: var(--red); }
+.hero-timer { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; margin: 6px 0 4px; }
+.hero-desc { font-size: 13px; color: var(--muted); }
+
+/* Cards */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.card-meta { font-size: 12px; color: var(--muted); }
+
+/* Slot Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.slot-box {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 15px;
+  padding: 12px; display: flex; flex-direction: column; gap: 4px;
+}
+.slot-box.done { border-color: rgba(22,163,74,0.35); background: var(--green-soft); }
+.slot-box.overdue { border-color: rgba(220,38,38,0.38); background: var(--red-soft); }
+.slot-box.active { border-color: rgba(234,88,12,0.35); }
+.slot-top { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; }
+.slot-time { font-size: 12px; color: var(--muted); }
+.slot-state { font-size: 12px; font-weight: 600; margin-top: 2px; }
+.slot-box.done .slot-state { color: var(--green); }
+.slot-box.overdue .slot-state { color: var(--red); }
+.slot-box.active .slot-state { color: var(--amber); }
+
+/* Pills & Buttons */
+.section-label { font-size: 12px; color: var(--muted); margin: 14px 0 8px; font-weight: 600; }
+.pill-row { display: flex; gap: 8px; flex-wrap: nowrap; }
+.pill {
+  flex: 1; border: 1px solid var(--border); background: var(--pill-bg); color: var(--text);
+  border-radius: 12px; padding: 10px 6px; font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: center; transition: transform .08s, background .15s;
+}
+.pill:active { transform: scale(0.95); }
+.pill.selected { background: var(--purple); color: #fff; border-color: transparent; }
+.pill.blue-sel { background: var(--blue); color: #fff; border-color: transparent; }
+
+.btn {
+  width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform .08s, opacity .15s;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-purple { background: #6D28D9; color: #fff; }
+.btn-amber { background: var(--amber); color: #fff; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-ghost { background: var(--pill-bg); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; width: auto; }
+
+.hint-line { font-size: 12px; color: var(--muted); margin: 10px 0 8px; }
+
+/* Segmented Control */
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: var(--pill-bg); padding: 4px; border-radius: 13px; margin-bottom: 12px;
+}
+.seg button {
+  border: none; background: transparent; color: var(--muted);
+  padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+.seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+/* Game Cards */
+.game-box {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 15px; padding: 12px;
+}
+.game-name { font-size: 14px; font-weight: 700; }
+.dots { display: flex; gap: 6px; margin: 8px 0 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); }
+.dot.used { background: var(--muted); opacity: 0.3; }
+.game-tag { font-size: 12px; font-weight: 600; }
+.game-tag.ok { color: var(--green); }
+.game-tag.cool { color: var(--amber); }
+.game-tag.lock { color: var(--red); }
+.game-sub { font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.game-act-btn {
+  width: 100%; border: 1px solid var(--border); border-radius: 10px;
+  padding: 7px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  background: var(--pill-bg); color: var(--text); text-align: center;
+  transition: transform .08s, opacity .15s;
+}
+.game-act-btn:active { transform: scale(0.96); }
+.game-act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.game-act-btn.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(234,88,12,0.25); }
+.game-act-btn.stop { background: var(--red-soft); color: var(--red); border-color: rgba(220,38,38,0.28); }
+
+/* Tab 2 Insights */
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kpi {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 8px; text-align: center;
+}
+.kpi .val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.heat-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.heat-day {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 6px 4px; text-align: center;
+}
+.heat-day.today { border-color: var(--blue); }
+.heat-date { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+.heat-pair { display: flex; justify-content: center; gap: 3px; }
+.heat-sq { width: 11px; height: 11px; border-radius: 3px; background: var(--pill-bg); }
+.heat-sq.on { background: var(--green); }
+.heat-min { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+.metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.metric-mini { background: var(--card-2); border-radius: 10px; padding: 8px 4px; text-align: center; }
+.metric-mini .v { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.metric-mini .k { font-size: 10px; color: var(--muted); }
+
+.list-item {
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.list-item:last-child { border-bottom: none; padding-bottom: 0; }
+.log-line { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); word-break: break-all; }
+.log-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-right: 6px; background: var(--pill-bg); color: var(--muted); }
+
+/* Tab 3 Rules */
+.notice {
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px;
+  border: 1px solid var(--border);
+}
+.notice.amber { background: var(--amber-soft); border-color: rgba(234,88,12,0.35); color: var(--text); }
+.notice.red { background: var(--red-soft); border-color: rgba(220,38,38,0.4); color: var(--text); }
+
+.form-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.form-row:last-child { border-bottom: none; }
+.form-row label { font-size: 14px; font-weight: 500; }
+.form-row .small { font-size: 11px; color: var(--muted); display: block; }
+input[type="number"], input[type="time"], input[type="password"], input[type="text"] {
+  background: var(--input-bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 7px 10px; font-size: 14px; font-weight: 600;
+  width: 108px; text-align: right;
+}
+input.wide { width: 100%; text-align: left; }
+.switch {
+  position: relative; width: 48px; height: 28px; appearance: none; -webkit-appearance: none;
+  background: var(--pill-bg); border-radius: 999px; outline: none; cursor: pointer;
+  transition: background .2s; flex-shrink: 0;
+}
+.switch:checked { background: var(--green); }
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25); transition: transform .2s;
+}
+.switch:checked::after { transform: translateX(20px); }
+
+/* Bottom Tab Bar */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  background: var(--tab-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--border);
+  padding: 8px 16px calc(env(safe-area-inset-bottom) + 8px);
+}
+.tabbar-inner {
+  max-width: 520px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.tab-btn {
+  border: none; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; font-weight: 600; padding: 4px 0; cursor: pointer;
+}
+.tab-btn .ic { font-size: 20px; line-height: 1.1; }
+.tab-btn.active { color: var(--blue); }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px);
+  transform: translateX(-50%) translateY(-120%);
+  background: rgba(17, 24, 39, 0.94); color: #fff;
+  padding: 11px 16px; border-radius: 14px; font-size: 13px; font-weight: 600;
+  max-width: 90vw; z-index: 99; transition: transform .25s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3); text-align: center;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Custom Modal */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  display: none; align-items: flex-end; justify-content: center; z-index: 80;
+}
+.modal-mask.show { display: flex; }
+.modal {
+  width: 100%; max-width: 520px; background: var(--card);
+  border-radius: 22px 22px 0 0; padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px);
+  border-top: 1px solid var(--border);
+}
+.modal h3 { margin: 0 0 8px; font-size: 17px; }
+.modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
+/* Strong-Evidence Meditation */
+.btn-teal { background: linear-gradient(135deg, #0D9488, #0284C7); color: #fff; }
+.med-overlay {
+  position: fixed; inset: 0; z-index: 95; background: #000000; color: #F5F5F7;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 22px);
+  overflow-y: auto;
+}
+.med-overlay.show { display: flex; }
+.med-vid-wrap { position: relative; border-radius: 20px; overflow: hidden; background: #111; border: 1px solid rgba(255,255,255,0.14); }
+.med-vid-wrap.prep { width: 100%; max-width: 340px; aspect-ratio: 4 / 3; margin-bottom: 14px; }
+.med-vid-wrap.mini { width: 132px; height: 99px; opacity: 0.35; margin-bottom: 14px; }
+.med-vid-wrap.hidden-cam { position: fixed; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; top: 0; left: 0; }
+.med-vid-wrap video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.med-panel {
+  width: 100%; max-width: 420px; display: flex; flex-direction: column;
+  align-items: center; text-align: center; gap: 12px;
+}
+.med-big-timer {
+  font-size: 64px; font-weight: 300; letter-spacing: 2px;
+  font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.52);
+  margin: 12px 0 4px;
+}
+.med-prog { width: 100%; max-width: 280px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.med-prog > div { height: 100%; width: 0%; background: linear-gradient(90deg, #14B8A6, #38BDF8); transition: width .4s ease; }
+.med-run-state { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.55); min-height: 22px; }
+.med-run-state.ok { color: rgba(52, 211, 153, 0.72); }
+.med-run-state.warn { color: rgba(251, 191, 36, 0.9); }
+.med-run-state.highlight { color: #38BDF8; font-size: 16px; }
+.med-sub-stats { font-size: 11px; color: rgba(255,255,255,0.34); font-variant-numeric: tabular-nums; }
+.med-dark-card {
+  width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px; padding: 14px; text-align: left; font-size: 13px; color: #D1D5DB;
+}
+.med-dark-btn {
+  background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.68);
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+  padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="app">
+  <div class="topbar">
+    <div>
+      <h1 id="pageTitle">行动台</h1>
+      <div class="sub" id="syncTime">同步中...</div>
+    </div>
+    <button class="icon-btn" onclick="refreshData(true)" title="刷新">↻</button>
+  </div>
+
+  <!-- ==================== TAB 1: 行动 ==================== -->
+  <section id="tab-action" class="page active">
+    <div id="heroBanner" class="hero ok">
+      <div class="hero-row">
+        <span class="hero-badge" id="heroBadge">状态加载中</span>
+        <span class="card-meta" id="heroDate">--</span>
+      </div>
+      <div class="hero-timer" id="heroTimer" style="display:none">00:00</div>
+      <div class="hero-desc" id="heroDesc">正在连接腾讯云状态机...</div>
+      <div id="heroActionWrap" style="margin-top:12px; display:none"></div>
+    </div>
+
+    <!-- 运动考核 & 主动运动 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🏃 今日运动考核</div>
+        <div class="card-meta" id="todayValidMin">已累计 0 分钟</div>
+      </div>
+      <div class="grid-2" id="slotsGrid"></div>
+
+      <div class="section-label">主动发起运动承诺（+5分钟同步缓冲，超时封禁）</div>
+      <div class="pill-row">
+        <button class="pill" onclick="startExercise(5)">5 分钟</button>
+        <button class="pill" onclick="startExercise(10)">10 分钟</button>
+        <button class="pill" onclick="startExercise(15)">15 分钟</button>
+        <button class="pill" onclick="openCustomModal('exercise')">自定义</button>
+      </div>
+
+      <div class="hint-line">💡 运动完先打开「小米运动健康」刷新 2 秒，再点下方一键验收：</div>
+      <button class="btn btn-green" onclick="runShortcut('运动验收同步')">✅ 一键运动验收同步</button>
+    </div>
+
+    <!-- 每日冥想（运动后顺手静心 · 结束响铃 30 秒内确认） -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🪷 每日冥想</div>
+        <div class="card-meta" id="medTodayBadge">今日 0 / 5 分钟</div>
+      </div>
+      <div id="medComboHint" class="hint-line" style="display:none;margin-top:0;margin-bottom:10px;color:#059669;font-weight:700"></div>
+      <div class="seg">
+        <button id="medSegFace" class="active" onclick="MeditationUI.setMode('face')">🧘 静坐闭眼</button>
+        <button id="medSegYoga" onclick="MeditationUI.setMode('yoga')">🪷 冥想+瑜伽</button>
+      </div>
+      <div class="pill-row" style="margin-bottom:10px">
+        <button class="pill med-pill selected" data-m="5" onclick="MeditationUI.selectMin(5)">5分</button>
+        <button class="pill med-pill" data-m="10" onclick="MeditationUI.selectMin(10)">10分</button>
+        <button class="pill med-pill" data-m="15" onclick="MeditationUI.selectMin(15)">15分</button>
+        <button class="pill med-pill" data-m="20" onclick="MeditationUI.selectMin(20)">20分</button>
+        <button class="pill med-pill" data-m="custom" onclick="openCustomModal('meditation')">自定义</button>
+      </div>
+      <div class="hint-line" id="medModeTip" style="margin-top:0">📱 手机立面前 0.5–0.8 米，全程静默不打扰；结束响铃 30 秒内点完成即可</div>
+      <button id="medLaunchBtn" class="btn btn-teal" onclick="MeditationUI.openPrep()">🪷 开始 5 分钟冥想（静坐闭眼）</button>
+      <a class="btn" style="margin-top:8px;background:var(--pill-bg);color:var(--text);text-decoration:none" href="./mbsr/" onclick="return openMbsrApp('')">🌿 进入「正念 8 周」伴行课程 →</a>
+    </div>
+
+    <!-- 一键闭关专注 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🧘 一键闭关专注</div>
+        <div class="card-meta">直连 Jomo · 免 Siri</div>
+      </div>
+      <div class="seg">
+        <button id="segMusic" class="active" onclick="setFocusMode('music')">🎵 允许音乐</button>
+        <button id="segPure" onclick="setFocusMode('pure')">🔇 纯净版</button>
+      </div>
+      <div class="pill-row" style="margin-bottom:12px">
+        <button class="pill focus-pill" data-m="10" onclick="selectFocusMin(10)">10分</button>
+        <button class="pill focus-pill selected" data-m="25" onclick="selectFocusMin(25)">25分</button>
+        <button class="pill focus-pill" data-m="45" onclick="selectFocusMin(45)">45分</button>
+        <button class="pill focus-pill" data-m="60" onclick="selectFocusMin(60)">60分</button>
+        <button class="pill focus-pill" data-m="custom" onclick="openCustomModal('focus')">自定义</button>
+      </div>
+      <button id="focusLaunchBtn" class="btn btn-purple" onclick="launchFocus()">启动 25 分钟闭关（允许音乐）</button>
+    </div>
+
+    <!-- 今日游戏额度 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🎮 今日游戏额度</div>
+        <div class="card-meta">06:00 每日刷新</div>
+      </div>
+      <div class="grid-2" id="gamesGrid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 洞察 ==================== -->
+  <section id="tab-insight" class="page">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">📈 今日与连续达标</div>
+        <div class="card-meta" id="insightDate">--</div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="val" id="kpiTodayMin">0</div><div class="lbl">今日有效(分)</div></div>
+        <div class="kpi"><div class="val" id="kpiSessions">0</div><div class="lbl">今日验收(次)</div></div>
+        <div class="kpi"><div class="val" id="kpiStreak">0</div><div class="lbl">连续达标(天)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🗓 近 14 天早/晚打卡</div>
+        <div class="card-meta">左格=早间 · 右格=晚间</div>
+      </div>
+      <div class="heat-row" id="heatGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🩺 最近一次验收体检</div>
+        <div class="card-meta" id="lastReportTime">暂无上报</div>
+      </div>
+      <div id="lastReportReason" class="hero-desc">尚未收到手机端运动验收数据</div>
+      <div class="metric-grid" id="lastReportMetrics"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🏅 今日运动明细</div>
+        <div class="card-meta" id="todaySessCount">0 条</div>
+      </div>
+      <div id="todaySessionsList"><div class="hero-desc">今天还没有通过的运动记录</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🪷 冥想强证据复盘</div>
+        <div class="card-meta" id="medInsightMeta">今日 0 分钟</div>
+      </div>
+      <div id="medLastVerdict" class="hero-desc">尚未发起强证据冥想</div>
+      <div class="metric-grid" id="medLastMetrics"></div>
+      <div id="medTodayList" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🔌 系统与续签健康度</div>
+        <div class="card-meta">双游戏 & 邮件</div>
+      </div>
+      <div id="sysHealthList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">📜 云端实时事件流</div>
+      </div>
+      <div class="pill-row" style="margin-bottom:10px">
+        <button class="pill blue-sel log-filter" data-f="all" onclick="setLogFilter('all')">全部</button>
+        <button class="pill log-filter" data-f="health" onclick="setLogFilter('health')">运动</button>
+        <button class="pill log-filter" data-f="meditation" onclick="setLogFilter('meditation')">冥想</button>
+        <button class="pill log-filter" data-f="jcc" onclick="setLogFilter('jcc')">金铲铲</button>
+        <button class="pill log-filter" data-f="lolm" onclick="setLogFilter('lolm')">LOL手游</button>
+      </div>
+      <div id="logsList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: 规则 ==================== -->
+  <section id="tab-rules" class="page">
+    <div id="rulesLockedNotice" class="notice red" style="display:none">
+      🔒 <b>当前处于封禁期</b>：为了防止逃避考核，封禁期间禁止保存任何放宽规则的修改，请先运动解封。
+    </div>
+    <div id="pendingNotice" class="notice amber" style="display:none">
+      <div style="font-weight:700;margin-bottom:4px">⏳ 已预约放宽规则（明日 06:00 生效）</div>
+      <div id="pendingReasonsText" style="font-size:12px;margin-bottom:8px"></div>
+      <button class="btn btn-ghost btn-sm" onclick="cancelPendingRules()">撤销明日放宽，维持严格</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">⏰ 早 / 晚考核时段</div>
+        <div class="card-meta">加严立效 · 放水 T+1</div>
+      </div>
+      <div id="slotsFormWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">⚖️ 封禁与防挂机门槛</div>
+        <div class="card-meta">5 分钟基准</div>
+      </div>
+      <div class="form-row">
+        <label>运动监督总开关<span class="small">关闭需次日 06:00 生效</span></label>
+        <input type="checkbox" class="switch" id="cfgEnabled" />
+      </div>
+      <div class="form-row">
+        <label>违约封禁时长（分钟）<span class="small">期间运动验收可提前解封</span></label>
+        <input type="number" id="cfgPenaltyMin" min="5" max="180" />
+      </div>
+      <div class="form-row">
+        <label>到期未补完自动续锁<span class="small">开启后满 30 分未运动将继续续锁</span></label>
+        <input type="checkbox" class="switch" id="cfgAutoRenew" />
+      </div>
+      <div class="form-row">
+        <label>走路达标步数（5分钟）<span class="small">心率不高只要步数够即通过</span></label>
+        <input type="number" id="cfgWalkSteps" min="100" max="5000" />
+      </div>
+      <div class="form-row">
+        <label>原地健身峰值心率 (bpm)<span class="small">无步数运动看心率峰值</span></label>
+        <input type="number" id="cfgPeakHr" min="80" max="190" />
+      </div>
+      <div class="form-row">
+        <label>原地健身均值心率 (bpm)</label>
+        <input type="number" id="cfgAvgHr" min="75" max="170" />
+      </div>
+      <div class="form-row">
+        <label>活动能量门槛（5分钟千卡）</label>
+        <input type="number" id="cfgKcal" min="5" max="200" />
+      </div>
+      <div class="form-row">
+        <label>主动运动缓冲（分钟）<span class="small">留给打开小米健康同步的时间</span></label>
+        <input type="number" id="cfgBuffer" min="1" max="30" />
+      </div>
+      <button id="saveRulesBtn" class="btn btn-primary" style="margin-top:14px" onclick="saveHealthRules()">保存规则（加严立效 · 放水 T+1）</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🪷 强证据冥想与云端视觉 AI</div>
+        <div class="card-meta" id="medAiBadge">待配置 AI</div>
+      </div>
+      <div class="form-row">
+        <label>开启每日冥想必做死线<span class="small">开启后逾期将触发惩罚封禁，关闭需 T+1</span></label>
+        <input type="checkbox" class="switch" id="medCfgDeadlineEn" />
+      </div>
+      <div class="form-row">
+        <label>每日冥想目标（分钟）</label>
+        <input type="number" id="medCfgTargetMin" min="1" max="120" value="5" />
+      </div>
+      <div class="form-row">
+        <label>每日冥想截止时间</label>
+        <input type="time" id="medCfgDeadline" value="23:00" />
+      </div>
+      <div class="form-row">
+        <label>最低在场率（%）<span class="small">本地视觉追踪画面在场比例</span></label>
+        <input type="number" id="medCfgPresence" min="50" max="98" value="80" />
+      </div>
+      <div class="form-row">
+        <label>静坐模式最低闭眼率（%）<span class="small">瑜伽模式不考核闭眼率</span></label>
+        <input type="number" id="medCfgEyeClosed" min="50" max="98" value="70" />
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%;margin-top:10px" onclick="saveMeditationRules()">保存冥想规则</button>
+
+      <div class="section-label" style="margin-top:14px">云端视觉 AI 终审配置（OpenAI 兼容接口 · 密钥仅存云端不外露）</div>
+      <div class="form-row"><label>接口 URL</label><input type="text" id="medAiUrl" placeholder="https://open.bigmodel.cn/..." style="width:62%;text-align:left;font-size:12px" /></div>
+      <div class="form-row"><label>模型名称</label><input type="text" id="medAiModel" placeholder="glm-4v-flash / qwen-vl-plus" style="width:62%;text-align:left;font-size:12px" /></div>
+      <div class="form-row"><label>API Key</label><input type="password" id="medAiKey" placeholder="粘贴视觉 AI 密钥" style="width:62%;text-align:left;font-size:12px" /></div>
+      <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px" onclick="saveMeditationAi()">保存并激活云端视觉 AI</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🎮 游戏 T+1 三局扩容预约</div>
+        <div class="card-meta">22:00后顺延后天</div>
+      </div>
+      <div id="gameQuotaRules"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">🔑 本机守卫密钥</div>
+        <div class="card-meta" id="tokenStatus">未配置</div>
+      </div>
+      <div class="hero-desc" style="margin-bottom:10px">密钥仅保存在本机浏览器本地存储中，用于发起运动和修改规则鉴权。</div>
+      <input type="password" class="wide" id="tokenInput" placeholder="粘贴 GUARD_TOKEN 密钥" />
+      <div class="grid-2" style="margin-top:10px">
+        <button class="btn btn-primary btn-sm" style="width:100%" onclick="saveTokenManual()">保存密钥</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%" onclick="clearToken()">清除密钥</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 底部 3 Tab 栏 -->
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab-btn active" id="nav-action" onclick="switchTab('action')"><span class="ic">⚡</span><span>行动</span></button>
+    <button class="tab-btn" id="nav-insight" onclick="switchTab('insight')"><span class="ic">📊</span><span>洞察</span></button>
+    <button class="tab-btn" id="nav-rules" onclick="switchTab('rules')"><span class="ic">🛡️</span><span>规则</span></button>
+  </div>
+</nav>
+
+<!-- 全屏强证据冥想层（OLED 纯黑省电屏 + 本地视觉监测 + 拼图终审） -->
+<div id="medOverlay" class="med-overlay">
+  <div id="medVideoWrap" class="med-vid-wrap prep">
+    <video id="medVideo" autoplay playsinline muted></video>
+  </div>
+
+  <!-- 阶段 A：对准预览 -->
+  <div id="medPrepView" class="med-panel">
+    <h3 id="medPrepTitle" style="margin:0;font-size:18px;color:#fff">5 分钟 · 静坐闭眼模式</h3>
+    <div id="medPrepLive" style="font-size:14px;font-weight:700;color:#34D399">准备就绪后显示实时对准状态</div>
+    <div id="medPrepStatus" style="font-size:12px;color:#9CA3AF;line-height:1.5">正在初始化...</div>
+    <div class="med-dark-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div>
+          <div style="font-weight:700;color:#fff">🔒 开启违约锁机约束（可选）</div>
+          <div style="font-size:11px;color:#9CA3AF">开启后中途放弃或超时未交卷将触发 30 分钟封禁</div>
+        </div>
+        <input type="checkbox" class="switch" id="medCommitLockChk" />
+      </div>
+      <div style="font-size:11px;color:#9CA3AF;margin-top:8px">
+        • 全程静默呼吸，不在中途打断；结束时播放颂钵铃声，30 秒内点「完成」即可打卡。<br/>
+        • 手机开始后，Mac 与 Windows 将自动进入温和护航，帮你专注完成本轮冥想。<br/>
+        • 点开始后有 5 秒缓冲供你放好手机回到地毯/床边坐好。
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;width:100%;margin-top:4px">
+      <button class="med-dark-btn" onclick="MeditationUI.close()">取消</button>
+      <button id="medStartNowBtn" class="btn btn-teal" disabled onclick="MeditationUI.begin()">开始静心冥想</button>
+    </div>
+  </div>
+
+  <!-- 阶段 B：OLED 纯黑极暗冥想中 -->
+  <div id="medRunView" class="med-panel" style="display:none">
+    <div class="med-big-timer" id="medBigTimer">05:00</div>
+    <div class="med-prog"><div id="medProgFill"></div></div>
+    <div class="med-run-state ok" id="medRunState">● 安住当下 · 吸气 4s</div>
+    <div class="med-sub-stats" id="medSubStats">在场 100% · 切屏 0 · 结束后响铃确认</div>
+    <div style="display:flex;gap:10px;margin-top:28px">
+      <button class="med-dark-btn" onclick="MeditationUI.togglePreview()">微弱预览</button>
+      <button class="med-dark-btn" onclick="MeditationUI.abort()">放弃本次</button>
+    </div>
+  </div>
+
+  <!-- 阶段 B2：结束响铃 30 秒内确认 -->
+  <div id="medEndConfirmView" class="med-panel" style="display:none">
+    <div style="font-size:48px">🔔</div>
+    <div class="med-big-timer" id="medEndConfirmTimer" style="font-size:46px;color:#34D399">30s</div>
+    <h3 style="margin:0;font-size:20px;color:#fff">冥想时间到！</h3>
+    <div style="font-size:13px;color:#D1D5DB;line-height:1.6">
+      听见颂钵铃声后，请在 30 秒内点击下方按钮确认清醒并完成打卡。
+    </div>
+    <button id="medEndConfirmBtn" class="btn btn-teal" style="margin-top:6px;padding:16px;font-size:16px" onclick="MeditationUI.confirmEnd()">✅ 听见铃声 · 完成冥想打卡（30s）</button>
+    <button class="med-dark-btn" style="margin-top:4px" onclick="MeditationUI.abort()">放弃本次</button>
+  </div>
+
+  <!-- 阶段 C：交卷与终审结果 -->
+  <div id="medResultView" class="med-panel" style="display:none">
+    <span id="medResBadge" class="hero-badge">⏳ 终审中...</span>
+    <h3 id="medResTitle" style="margin:4px 0;font-size:20px;color:#fff">正在云端核验</h3>
+    <div id="medResDesc" style="font-size:13px;color:#D1D5DB;line-height:1.6;white-space:pre-line"></div>
+    <div class="metric-grid" id="medResMetrics" style="width:100%"></div>
+    <button id="medRetryBtn" class="btn btn-amber" style="display:none;margin-top:8px" onclick="MeditationUI.retry()">🔄 重试云端终审</button>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="MeditationUI.close()">返回行动台</button>
+  </div>
+</div>
+
+<!-- 自定义分钟弹窗 -->
+<div id="customModal" class="modal-mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle">自定义时长</h3>
+    <p id="modalDesc">请输入分钟数</p>
+    <input type="number" class="wide" id="modalInput" min="1" max="240" value="20" inputmode="numeric" />
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmCustomModal()">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "https://1399613645-1b149ktql1.ap-guangzhou.tencentscf.com";
+const TOKEN_KEY = "fg_guard_token_v1";
+const FOCUS_MODE_KEY = "fg_focus_mode_v1";
+let DATA = null;
+let serverOffsetMs = 0;
+let focusMode = localStorage.getItem(FOCUS_MODE_KEY) || "music";
+let focusMinutes = 25;
+let logFilter = "all";
+let modalKind = "";
+
+// 一次性 #token=... 锚点链接自动导入密钥并立刻抹除地址栏
+(function initTokenFromHash() {
+  try {
+    const h = window.location.hash || "";
+    const m = h.match(/token=([^&]+)/);
+    if (m && m[1]) {
+      localStorage.setItem(TOKEN_KEY, decodeURIComponent(m[1]));
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      setTimeout(() => showToast("已自动绑定本机守卫密钥"), 300);
+    }
+  } catch (e) {}
+})();
+
+function getToken() { return (localStorage.getItem(TOKEN_KEY) || "").trim(); }
+
+function openMbsrApp(hashAnchor = "") {
+  const token = getToken();
+  const parts = [];
+  if (hashAnchor) parts.push(hashAnchor);
+  if (token) parts.push(`token=${encodeURIComponent(token)}`);
+  const target = parts.length ? `./mbsr/#${parts.join("&")}` : "./mbsr/";
+  window.location.href = target;
+  return false;
+}
+
+function showToast(msg, ms = 2800) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+function fmtMMSS(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function fmtLeftShort(sec) {
+  if (sec <= 0) return "已到点";
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h > 0 ? `余 ${h}小时${m}分` : `余 ${m} 分钟`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  document.getElementById("nav-" + name).classList.add("active");
+  const titles = { action: "行动台", insight: "洞察与复盘", rules: "规则与防放水" };
+  document.getElementById("pageTitle").textContent = titles[name] || "自由监督";
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function runShortcut(name, textInput) {
+  let url = "shortcuts://run-shortcut?name=" + encodeURIComponent(name);
+  if (textInput !== undefined && textInput !== null) {
+    url += "&input=text&text=" + encodeURIComponent(String(textInput));
+  }
+  window.location.href = url;
+}
+
+function setFocusMode(mode) {
+  focusMode = mode;
+  localStorage.setItem(FOCUS_MODE_KEY, mode);
+  document.getElementById("segMusic").classList.toggle("active", mode === "music");
+  document.getElementById("segPure").classList.toggle("active", mode === "pure");
+  updateFocusBtnText();
+}
+
+function selectFocusMin(m) {
+  focusMinutes = m;
+  document.querySelectorAll(".focus-pill").forEach(b => {
+    b.classList.toggle("selected", b.dataset.m === String(m));
+  });
+  updateFocusBtnText();
+}
+
+function updateFocusBtnText() {
+  const modeLabel = focusMode === "music" ? "允许音乐" : "纯净版";
+  document.getElementById("focusLaunchBtn").textContent = `启动 ${focusMinutes} 分钟闭关（${modeLabel}）`;
+}
+
+function launchFocus() {
+  const scName = focusMode === "music" ? "PWA启动闭关-音乐" : "PWA启动闭关-纯净";
+  showToast(`正在唤起 ${focusMinutes} 分钟闭关...`);
+  runShortcut(scName, focusMinutes);
+}
+
+function openCustomModal(kind) {
+  modalKind = kind;
+  const title = kind === "exercise" ? "发起自定义运动承诺" : (kind === "meditation" ? "自定义冥想时长" : "自定义闭关时长");
+  const desc = kind === "exercise"
+    ? "输入本次承诺运动的分钟数（自动加缓冲时间）"
+    : (kind === "meditation" ? "输入冥想分钟数（1–120，填 1 可快速联调测试）" : "输入本次闭关的分钟数（1–240）");
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalDesc").textContent = desc;
+  document.getElementById("modalInput").value = kind === "exercise" ? "10" : (kind === "meditation" ? "12" : "30");
+  document.getElementById("customModal").classList.add("show");
+  setTimeout(() => document.getElementById("modalInput").focus(), 100);
+}
+
+function closeModal() { document.getElementById("customModal").classList.remove("show"); }
+
+function confirmCustomModal() {
+  const v = parseInt(document.getElementById("modalInput").value, 10);
+  if (!v || v < 1 || v > 240) { showToast("请输入 1–240 之间的整数"); return; }
+  closeModal();
+  if (modalKind === "exercise") {
+    startExercise(v);
+  } else if (modalKind === "meditation") {
+    MeditationUI.setCustomMin(Math.min(120, v));
+    MeditationUI.openPrep();
+  } else {
+    focusMinutes = v;
+    document.querySelectorAll(".focus-pill").forEach(b => b.classList.toggle("selected", b.dataset.m === "custom"));
+    updateFocusBtnText();
+    launchFocus();
+  }
+}
+
+async function apiCall(action, payload = null, queryExtra = "") {
+  const token = getToken();
+  const headers = {};
+  if (token) headers["X-Guard-Token"] = token;
+  let method = "GET";
+  let body = null;
+  if (payload !== null) {
+    method = "POST";
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(payload);
+  }
+  const url = `${API_BASE}/?action=${encodeURIComponent(action)}${queryExtra}`.replace(/^\/\?/, "?");
+  const resp = await fetch(url, { method, headers, body });
+  const data = await resp.json();
+  if (resp.status === 403) {
+    showToast("密钥无效或未配置，请先在「规则」页底部粘贴密钥", 3500);
+    switchTab("rules");
+  }
+  return { status: resp.status, data };
+}
+
+async function startExercise(minutes) {
+  if (!getToken()) { showToast("请先在「规则」页底部保存守卫密钥"); switchTab("rules"); return; }
+  showToast(`正在立下 ${minutes} 分钟运动约定...`);
+  const { data } = await apiCall("exercise_start", { minutes });
+  showToast(data.msg || (data.ok ? "已发起" : "失败"), 3500);
+  await refreshData(false);
+}
+
+async function refreshData(manual = false) {
+  try {
+    const url = `${API_BASE}/?action=dashboard_data&t=${Date.now()}`.replace(/^\/\?/, "?");
+    const resp = await fetch(url);
+    DATA = await resp.json();
+    serverOffsetMs = (DATA.server_ts * 1000) - Date.now();
+    renderAll();
+    if (manual) showToast("已同步最新云端状态", 1400);
+  } catch (e) {
+    showToast("云端连接失败，请检查网络");
+  }
+}
+
+function nowServerSec() { return Math.floor((Date.now() + serverOffsetMs) / 1000); }
+
+function renderAll() {
+  if (!DATA || !DATA.ok) return;
+  document.getElementById("syncTime").textContent = `逻辑日 ${DATA.logical_date} · 同步于 ${DATA.server_time.slice(11, 16)}`;
+  document.getElementById("insightDate").textContent = DATA.logical_date;
+  renderHeroAndTimers();
+  renderSlots();
+  renderGames();
+  renderMeditationSummary();
+  renderInsights();
+  renderRules();
+}
+
+function renderMeditationSummary() {
+  const m = DATA && DATA.meditation;
+  if (!m) return;
+  const mc = m.config || {};
+  const targetMin = m.daily_target_minutes || mc.daily_target_minutes || 5;
+  const validMin = m.today_valid_minutes || 0;
+  const streak = m.streak_days || 0;
+  const badgeParts = [`今日 ${validMin}/${targetMin} 分钟`];
+  if (m.daily_done) badgeParts.push("✅ 已达标");
+  if (streak > 0) badgeParts.push(`🔥 连续 ${streak} 天`);
+  const badgeEl = document.getElementById("medTodayBadge");
+  if (badgeEl) badgeEl.textContent = badgeParts.join(" · ");
+
+  const comboEl = document.getElementById("medComboHint");
+  const h = DATA && DATA.health;
+  const exAny = !!(h && ((h.today_valid_minutes || 0) > 0 || (h.slots && h.slots.some(s => s.completed))));
+  if (comboEl) {
+    if (m.daily_done && exAny) {
+      comboEl.style.display = "block";
+      comboEl.textContent = "✨ 今日「运动 + 冥想」双打卡已达成，身心状态很稳！";
+    } else if (!m.daily_done && exAny) {
+      const rem = Math.max(1, targetMin - validMin);
+      comboEl.style.display = "block";
+      comboEl.textContent = `💪 运动已完成！顺手做 ${rem} 分钟呼吸冥想，刚好收尾放松`;
+    } else {
+      comboEl.style.display = "none";
+    }
+  }
+
+  const metaEl = document.getElementById("medInsightMeta");
+  if (metaEl) metaEl.textContent = `今日 ${validMin}/${targetMin} 分钟 · ${(m.today_sessions || []).length} 次${streak > 0 ? " · 连续" + streak + "天" : ""}`;
+
+  const modeCnMap = { face: "静坐", yoga: "瑜伽", desktop: "Mac桌面" };
+  const lv = m.last_verdict;
+  const lvEl = document.getElementById("medLastVerdict");
+  const lmEl = document.getElementById("medLastMetrics");
+  if (lv && lvEl && lmEl) {
+    lvEl.textContent = `${(lv.time || "").slice(5, 16)} · ${lv.passed ? "✅ " : "❌ "}${lv.reason || ""}`;
+    const mm = lv.metrics || {};
+    const presVal = (mm.mode === "desktop" && !mm.vision_used) ? "纯引导" : `${Math.round((mm.presence_ratio || 0) * 100)}%`;
+    const midVal = mm.mode === "face"
+      ? `${Math.round((mm.eye_closed_ratio || 0) * 100)}%`
+      : (mm.mode === "desktop" ? (mm.avg_hr_bpm ? `${mm.avg_hr_bpm} bpm` : "桌面") : "瑜伽");
+    const midLbl = mm.mode === "face" ? "闭眼率" : (mm.mode === "desktop" ? (mm.avg_hr_bpm ? "均值心率" : "来源") : "模式");
+    const confirmVal = mm.end_confirmed !== undefined
+      ? (mm.end_confirmed ? (mm.end_confirm_delay_sec != null ? `已确认(${mm.end_confirm_delay_sec}s)` : "已确认") : "未确认")
+      : `${mm.micro_checks_passed ?? 0}/${mm.micro_checks_required ?? 1}`;
+    const fourthVal = mm.mode === "desktop" ? `${mm.tab_switches ?? 0}次` : `${mm.frames_count ?? 0}帧`;
+    const fourthLbl = mm.mode === "desktop" ? "切屏次数" : "拼图抓拍";
+    lmEl.innerHTML = `
+      <div class="metric-mini"><div class="v">${presVal}</div><div class="k">在场核验</div></div>
+      <div class="metric-mini"><div class="v">${midVal}</div><div class="k">${midLbl}</div></div>
+      <div class="metric-mini"><div class="v">${confirmVal}</div><div class="k">结束响铃确认</div></div>
+      <div class="metric-mini"><div class="v">${fourthVal}</div><div class="k">${fourthLbl}</div></div>
+    `;
+  }
+  const listEl = document.getElementById("medTodayList");
+  if (listEl) {
+    const sess = m.today_sessions || [];
+    listEl.innerHTML = sess.length
+      ? sess.map(s => {
+          const mLabel = modeCnMap[s.mode] || "静坐";
+          const presTag = s.presence_pct != null ? `在场 ${s.presence_pct}%` : "全屏呼吸引导";
+          const hrTag = s.avg_hr_bpm ? ` · ❤️ ${s.avg_hr_bpm}bpm` : "";
+          return `<div class="list-item">
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px">
+            <span>${s.time} · ${s.minutes} 分钟（${mLabel}）</span>
+            <span style="color:var(--green)">${presTag}${hrTag} · 确认 ${s.micro_checks}</span>
+          </div>
+          <div class="card-meta">${s.ai_status === "passed" ? `🤖 ${s.ai_activity || ""}：${s.ai_comment || ""}` : (s.ai_comment || "")}</div>
+        </div>`;
+        }).join("")
+      : "";
+  }
+
+  // 规则页冥想回显
+  const pad = n => String(n ?? 0).padStart(2, "0");
+  if (document.getElementById("medAiBadge")) {
+    document.getElementById("medAiBadge").textContent = (m.ai && m.ai.configured) ? `✅ 已接入 ${m.ai.model}` : "⏳ 尚未配置 AI 密钥";
+  }
+  if (document.getElementById("medCfgDeadlineEn")) {
+    document.getElementById("medCfgDeadlineEn").checked = !!mc.daily_deadline_enabled;
+    document.getElementById("medCfgTargetMin").value = mc.daily_target_minutes ?? 5;
+    document.getElementById("medCfgDeadline").value = `${pad(mc.deadline_hour ?? 23)}:${pad(mc.deadline_minute ?? 0)}`;
+    document.getElementById("medCfgPresence").value = Math.round((mc.min_presence_ratio ?? 0.80) * 100);
+    document.getElementById("medCfgEyeClosed").value = Math.round((mc.min_eye_closed_ratio ?? 0.70) * 100);
+  }
+}
+
+async function saveMeditationRules() {
+  if (!getToken()) { showToast("请先在下方保存守卫密钥"); return; }
+  const [dh, dm] = (document.getElementById("medCfgDeadline").value || "23:00").split(":").map(Number);
+  const payload = {
+    daily_deadline_enabled: document.getElementById("medCfgDeadlineEn").checked,
+    daily_target_minutes: parseInt(document.getElementById("medCfgTargetMin").value, 10) || 10,
+    deadline_hour: dh || 23,
+    deadline_minute: dm || 0,
+    min_presence_ratio: Math.max(0.5, Math.min(0.98, (parseInt(document.getElementById("medCfgPresence").value, 10) || 80) / 100)),
+    min_eye_closed_ratio: Math.max(0.5, Math.min(0.98, (parseInt(document.getElementById("medCfgEyeClosed").value, 10) || 70) / 100)),
+  };
+  const { data } = await apiCall("meditation_config", payload);
+  showToast(data.msg || "冥想规则已保存", 3800);
+  await refreshData(false);
+}
+
+async function saveMeditationAi() {
+  if (!getToken()) { showToast("请先在下方保存守卫密钥"); return; }
+  const api_url = document.getElementById("medAiUrl").value.trim();
+  const model = document.getElementById("medAiModel").value.trim();
+  const api_key = document.getElementById("medAiKey").value.trim();
+  if (!api_key) { showToast("请粘贴视觉 AI 的 API Key"); return; }
+  const { data } = await apiCall("update_meditation_ai", { api_url, model, api_key });
+  showToast(data.msg || "已配置", 3500);
+  if (data && data.ok) document.getElementById("medAiKey").value = "";
+  await refreshData(false);
+}
+
+function renderHeroAndTimers() {
+  if (!DATA) return;
+  const h = DATA.health;
+  const nowSec = nowServerSec();
+  const hero = document.getElementById("heroBanner");
+  const badge = document.getElementById("heroBadge");
+  const timer = document.getElementById("heroTimer");
+  const desc = document.getElementById("heroDesc");
+  const actWrap = document.getElementById("heroActionWrap");
+  document.getElementById("heroDate").textContent = `今日累计 ${h.today_valid_minutes} 分钟`;
+  document.getElementById("todayValidMin").textContent = `已累计 ${h.today_valid_minutes} 分钟`;
+
+  if (h.locked && h.unlock_timestamp > nowSec) {
+    hero.className = "hero locked";
+    badge.textContent = "🚨 运动封禁中";
+    timer.style.display = "block";
+    timer.textContent = fmtMMSS(h.unlock_timestamp - nowSec);
+    desc.textContent = h.reason || "运动未达标，全娱乐已锁定";
+    actWrap.style.display = "block";
+    actWrap.innerHTML = `<button class="btn btn-danger" onclick="runShortcut('运动验收同步')">🏃 我已补完运动 · 立即验收解封</button>
+      <a class="btn" style="margin-top:8px;background:var(--card);color:var(--text);border:1px solid var(--border);text-decoration:none" href="./mbsr/#stop" onclick="return openMbsrApp('stop')">🧘 趁冷却做 1 分钟 STOP 呼吸空间</a>`;
+  } else if (h.active_commitment && h.active_commitment.deadline_ts > nowSec) {
+    const c = h.active_commitment;
+    hero.className = "hero commit";
+    badge.textContent = `🔥 运动承诺进行中（目标 ${c.target_minutes} 分钟）`;
+    timer.style.display = "block";
+    timer.textContent = fmtMMSS(c.deadline_ts - nowSec);
+    desc.textContent = `请于 ${c.deadline_str} 前完成并在小米运动健康刷新后点击验收`;
+    actWrap.style.display = "block";
+    actWrap.innerHTML = `<button class="btn btn-amber" onclick="runShortcut('运动验收同步')">✅ 已运动完 · 立即同步验收</button>`;
+  } else {
+    hero.className = "hero ok";
+    badge.textContent = "🟢 状态畅通";
+    timer.style.display = "none";
+    const undone = (h.slots || []).filter(s => !s.done);
+    if (undone.length === 0) {
+      desc.textContent = "今日早晚运动考核全部达标，继续保持！";
+    } else {
+      const next = undone[0];
+      const left = next.deadline_ts - nowSec;
+      desc.textContent = left > 0
+        ? `下一项：${next.name}（${next.deadline_str} 截止，${fmtLeftShort(left)}）`
+        : `${next.name}今日尚未打卡，随时可运动补卡`;
+    }
+    const inGameCooldown = ["jcc", "lolm"].some(gid => {
+      const g = DATA.games && DATA.games[gid];
+      return g && g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec;
+    });
+    if (inGameCooldown) {
+      actWrap.style.display = "block";
+      actWrap.innerHTML = `<a class="btn" style="background:var(--pill-bg);color:var(--text);text-decoration:none" href="./mbsr/#stop" onclick="return openMbsrApp('stop')">🧘 娱乐 10 分钟冷却中 · 做 1 分钟 STOP 呼吸空间</a>`;
+    } else {
+      actWrap.style.display = "none";
+    }
+  }
+
+  // 顺便刷新双游戏冷却跳秒
+  for (const gid of ["jcc", "lolm"]) {
+    const el = document.getElementById("game-state-" + gid);
+    const g = DATA.games[gid];
+    if (el && g && g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
+      el.textContent = `冷却中 ${fmtMMSS(g.unlock_timestamp - nowSec)}`;
+    }
+  }
+}
+
+function renderSlots() {
+  const h = DATA.health;
+  const nowSec = nowServerSec();
+  const html = (h.slots || []).map(s => {
+    const icon = s.id === "morning" ? "☀️" : (s.id === "evening" ? "🌙" : "⚡");
+    let cls = s.phase;
+    let stateText = "";
+    if (s.done) {
+      stateText = `✓ ${s.done_at} 已达标`;
+    } else if (s.phase === "overdue") {
+      stateText = `✕ ${s.deadline_str} 已逾期`;
+    } else if (s.phase === "active") {
+      stateText = `进行中 · ${fmtLeftShort(s.deadline_ts - nowSec)}`;
+    } else {
+      stateText = `${s.start_str} 开启 · ${s.deadline_str} 截止`;
+    }
+    return `<div class="slot-box ${cls}">
+      <div class="slot-top"><span>${icon} ${s.name}</span><span>${s.target_minutes}分</span></div>
+      <div class="slot-time">提醒 ${s.remind_start_str} 起 · 每${s.remind_interval_minutes}分</div>
+      <div class="slot-state">${stateText}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("slotsGrid").innerHTML = html;
+}
+
+function renderGames() {
+  const nowSec = nowServerSec();
+  const html = ["jcc", "lolm"].map(gid => {
+    const g = DATA.games[gid];
+    if (!g) return "";
+    let dots = "";
+    if (g.quota_today <= 0) {
+      dots = `<span class="dot used"></span>`;
+    } else {
+      for (let i = 0; i < g.quota_today; i++) {
+        const used = i < g.played_today;
+        dots += `<span class="dot ${used ? "used" : ""}"></span>`;
+      }
+    }
+    const isEnded = g.lock_status === "LOCKED_UNTIL_TOMORROW" || g.remaining_games <= 0;
+    let tagCls = "ok", tagText = `剩 ${g.remaining_games} / ${g.quota_today} 局`;
+    if (g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
+      tagCls = "cool"; tagText = `冷却中 ${fmtMMSS(g.unlock_timestamp - nowSec)}`;
+    } else if (isEnded) {
+      tagCls = "lock"; tagText = "今日已锁至 06:00";
+    }
+    const brief = (g.last_api_status || "待同步").replace(/^正常\([^,]+,\s*/, "").replace(/\)$/, "");
+    return `<div class="game-box">
+      <div class="game-name">${g.name}</div>
+      <div class="dots">${dots}</div>
+      <div class="game-tag ${tagCls}" id="game-state-${gid}">${tagText}</div>
+      <div class="game-sub">${brief}</div>
+      <div class="game-actions">
+        <button class="game-act-btn warn" ${isEnded ? "disabled" : ""} onclick="reduceGameQuota('${gid}')">−1 局</button>
+        <button class="game-act-btn stop" ${isEnded ? "disabled" : ""} onclick="endGameToday('${gid}')">今天就结束了</button>
+      </div>
+    </div>`;
+  }).join("");
+  document.getElementById("gamesGrid").innerHTML = html;
+}
+
+async function reduceGameQuota(gid) {
+  const g = DATA && DATA.games && DATA.games[gid];
+  if (!g) return;
+  if (g.remaining_games <= 1) {
+    if (!confirm(`确认将【${g.name}】今日额度再减 1 局？\n减完后今日剩余 0 局，将立即锁机至明日 06:00。`)) return;
+  }
+  const { data } = await apiCall("reduce_game_quota", null, `&game=${gid}`);
+  showToast(data.msg || "已减 1 局", 3200);
+  await refreshData(false);
+}
+
+async function endGameToday(gid) {
+  const g = DATA && DATA.games && DATA.games[gid];
+  if (!g) return;
+  if (!confirm(`确定结束今日【${g.name}】所有额度吗？\n确认后今日剩余 0 局，将立即锁机至明日 06:00，无法撤销。`)) return;
+  const { data } = await apiCall("end_game_today", null, `&game=${gid}`);
+  showToast(data.msg || "今日已结束", 3500);
+  await refreshData(false);
+}
+
+function renderInsights() {
+  const h = DATA.health;
+  document.getElementById("kpiTodayMin").textContent = h.today_valid_minutes;
+  document.getElementById("kpiSessions").textContent = (h.today_sessions || []).length;
+
+  // 计算连续双达标天数
+  let streak = 0;
+  const days = h.history_days || [];
+  for (let i = days.length - 1; i >= 0; i--) {
+    const sd = days[i].slots_done || {};
+    const vals = Object.values(sd);
+    const allOk = vals.length > 0 && vals.every(Boolean);
+    if (allOk) streak++;
+    else if (!days[i].is_today) break;
+  }
+  document.getElementById("kpiStreak").textContent = streak;
+
+  // 渲染近 14 天热力格（补齐到 7 的倍数更整齐）
+  const recent = days.slice(-14);
+  document.getElementById("heatGrid").innerHTML = recent.map(d => {
+    const sd = d.slots_done || {};
+    const mOk = !!sd.morning;
+    const eOk = !!sd.evening;
+    const shortD = (d.date || "").slice(5);
+    return `<div class="heat-day ${d.is_today ? "today" : ""}">
+      <div class="heat-date">${shortD}</div>
+      <div class="heat-pair">
+        <span class="heat-sq ${mOk ? "on" : ""}" title="早间"></span>
+        <span class="heat-sq ${eOk ? "on" : ""}" title="晚间"></span>
+      </div>
+      <div class="heat-min">${d.valid_minutes || 0}分</div>
+    </div>`;
+  }).join("");
+
+  // 最近一次体检
+  const lr = h.last_report;
+  if (lr && lr.metrics) {
+    const m = lr.metrics;
+    document.getElementById("lastReportTime").textContent = (lr.time || "").slice(5, 16);
+    document.getElementById("lastReportReason").textContent = (lr.passed ? "✅ 通过：" : "❌ 拦截：") + lr.reason;
+    document.getElementById("lastReportMetrics").innerHTML = `
+      <div class="metric-mini"><div class="v">${m.steps_total ?? 0}</div><div class="k">步数</div></div>
+      <div class="metric-mini"><div class="v">${m.hr_max ?? 0}</div><div class="k">峰值心率</div></div>
+      <div class="metric-mini"><div class="v">${m.hr_avg ?? 0}</div><div class="k">均值心率</div></div>
+      <div class="metric-mini"><div class="v">${m.kcal_total ?? 0}</div><div class="k">千卡</div></div>
+    `;
+  } else {
+    document.getElementById("lastReportMetrics").innerHTML = "";
+  }
+
+  // 今日运动明细
+  const sess = h.today_sessions || [];
+  document.getElementById("todaySessCount").textContent = `${sess.length} 条`;
+  document.getElementById("todaySessionsList").innerHTML = sess.length
+    ? sess.map(s => `<div class="list-item">
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px">
+          <span>${s.time} · 有效 ${s.minutes} 分钟</span>
+          <span style="color:var(--green)">步数 ${s.steps} · 峰心 ${s.hr_max}</span>
+        </div>
+        <div class="card-meta">${s.reason}</div>
+      </div>`).join("")
+    : `<div class="hero-desc">今天还没有通过的运动记录</div>`;
+
+  // 系统健康度
+  const gItems = ["jcc", "lolm"].map(gid => {
+    const g = DATA.games[gid];
+    return `<div class="list-item">
+      <div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px">
+        <span>${g.name} 凭证续签</span>
+        <span style="color:${g.cookie_configured ? "var(--green)" : "var(--amber)"}">${g.cookie_configured ? "已配置" : "环境变量"}</span>
+      </div>
+      <div class="card-meta">上次续签：${g.cookie_updated_at || "未记录"} · 接口：${g.last_api_status || "待检测"}</div>
+    </div>`;
+  }).join("");
+  const mailItem = `<div class="list-item">
+    <div style="font-weight:600;font-size:13px">运动监督最近邮件</div>
+    <div class="card-meta">${h.last_email_status || "暂无发信记录"}</div>
+  </div>`;
+  document.getElementById("sysHealthList").innerHTML = gItems + mailItem;
+
+  renderLogs();
+}
+
+function setLogFilter(f) {
+  logFilter = f;
+  document.querySelectorAll(".log-filter").forEach(b => b.classList.toggle("blue-sel", b.dataset.f === f));
+  renderLogs();
+}
+
+function renderLogs() {
+  if (!DATA) return;
+  const items = (DATA.logs || []).filter(l => logFilter === "all" || l.module === logFilter);
+  document.getElementById("logsList").innerHTML = items.length
+    ? items.map(l => `<div class="list-item"><div class="log-line"><span class="log-tag">${l.label}</span>${l.text}</div></div>`).join("")
+    : `<div class="hero-desc">该分类暂无事件记录</div>`;
+}
+
+function renderRules() {
+  const h = DATA.health;
+  const c = h.config || {};
+  document.getElementById("rulesLockedNotice").style.display = h.locked ? "block" : "none";
+
+  const hasPending = h.pending_config && Object.keys(h.pending_config).length > 0;
+  document.getElementById("pendingNotice").style.display = hasPending ? "block" : "none";
+  if (hasPending) {
+    document.getElementById("pendingReasonsText").textContent =
+      `将于 ${h.pending_target_date || "明日"} 06:00 生效：` + (h.pending_reasons || []).join("；");
+  }
+
+  // 动态渲染早晚时段表单
+  const pad = n => String(n ?? 0).padStart(2, "0");
+  document.getElementById("slotsFormWrap").innerHTML = (c.slots || []).map((s, idx) => `
+    <div style="background:var(--card-2);border-radius:14px;padding:12px;margin-bottom:10px;border:1px solid var(--border)">
+      <div style="font-weight:700;margin-bottom:6px">${s.id === "morning" ? "☀️" : "🌙"} ${s.name}</div>
+      <div class="form-row"><label>目标运动（分钟）</label><input type="number" id="slot_target_${idx}" min="1" max="120" value="${s.target_minutes ?? 5}" /></div>
+      <div class="form-row"><label>时段开始时间</label><input type="time" id="slot_start_${idx}" value="${pad(s.start_hour)}:${pad(s.start_minute)}" /></div>
+      <div class="form-row"><label>提醒开始时间</label><input type="time" id="slot_rstart_${idx}" value="${pad(s.remind_start_hour)}:${pad(s.remind_start_minute)}" /></div>
+      <div class="form-row"><label>提醒间隔（分钟）</label><input type="number" id="slot_riv_${idx}" min="5" max="180" value="${s.remind_interval_minutes ?? 30}" /></div>
+      <div class="form-row"><label>考核截止时间</label><input type="time" id="slot_end_${idx}" value="${pad(s.deadline_hour)}:${pad(s.deadline_minute)}" /></div>
+    </div>
+  `).join("");
+
+  document.getElementById("cfgEnabled").checked = c.enabled !== false;
+  document.getElementById("cfgPenaltyMin").value = c.penalty_lock_minutes ?? 30;
+  document.getElementById("cfgAutoRenew").checked = !!c.auto_renew_lock;
+  document.getElementById("cfgWalkSteps").value = c.walk_min_steps_5m ?? 450;
+  document.getElementById("cfgPeakHr").value = c.min_peak_hr ?? 110;
+  document.getElementById("cfgAvgHr").value = c.min_avg_hr ?? 98;
+  document.getElementById("cfgKcal").value = c.min_active_kcal_5m ?? 20;
+  document.getElementById("cfgBuffer").value = c.commit_buffer_minutes ?? 5;
+
+  // 双游戏 T+1 扩容区
+  document.getElementById("gameQuotaRules").innerHTML = ["jcc", "lolm"].map(gid => {
+    const g = DATA.games[gid];
+    const hasExp = !!g.expand_target_date;
+    return `<div class="list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700;font-size:14px">${g.name}（今日 ${g.quota_today} 局）</div>
+          <div class="card-meta">${hasExp ? `已预约 ${g.expand_target_date} 扩容为 3 局` : "默认每日 2 局"}</div>
+        </div>
+        ${hasExp
+          ? `<button class="btn btn-ghost btn-sm" onclick="gameQuotaAction('${gid}','cancel_3_games')">撤销预约</button>`
+          : `<button class="btn btn-primary btn-sm" onclick="gameQuotaAction('${gid}','request_3_games')">预约3局</button>`}
+      </div>
+    </div>`;
+  }).join("");
+
+  const hasTok = !!getToken();
+  document.getElementById("tokenStatus").textContent = hasTok ? "✅ 已绑定" : "⚠️ 未配置";
+  document.getElementById("tokenInput").value = hasTok ? "••••••••••••••••" : "";
+}
+
+async function saveHealthRules() {
+  if (!getToken()) { showToast("请先在下方保存守卫密钥"); return; }
+  const c = DATA.health.config;
+  const parseHM = str => { const [h, m] = (str || "00:00").split(":").map(Number); return [h || 0, m || 0]; };
+  const slots = (c.slots || []).map((s, idx) => {
+    const [sh, sm] = parseHM(document.getElementById(`slot_start_${idx}`).value);
+    const [rsh, rsm] = parseHM(document.getElementById(`slot_rstart_${idx}`).value);
+    const [dh, dm] = parseHM(document.getElementById(`slot_end_${idx}`).value);
+    return {
+      ...s,
+      target_minutes: parseInt(document.getElementById(`slot_target_${idx}`).value, 10) || 5,
+      start_hour: sh, start_minute: sm,
+      remind_start_hour: rsh, remind_start_minute: rsm,
+      remind_interval_minutes: parseInt(document.getElementById(`slot_riv_${idx}`).value, 10) || 30,
+      deadline_hour: dh, deadline_minute: dm,
+    };
+  });
+
+  const payload = {
+    enabled: document.getElementById("cfgEnabled").checked,
+    slots,
+    penalty_lock_minutes: parseInt(document.getElementById("cfgPenaltyMin").value, 10) || 30,
+    auto_renew_lock: document.getElementById("cfgAutoRenew").checked,
+    walk_min_steps_5m: parseInt(document.getElementById("cfgWalkSteps").value, 10) || 450,
+    min_peak_hr: parseInt(document.getElementById("cfgPeakHr").value, 10) || 110,
+    min_avg_hr: parseInt(document.getElementById("cfgAvgHr").value, 10) || 98,
+    min_active_kcal_5m: parseInt(document.getElementById("cfgKcal").value, 10) || 20,
+    commit_buffer_minutes: parseInt(document.getElementById("cfgBuffer").value, 10) || 5,
+  };
+
+  const { data } = await apiCall("health_config", payload);
+  showToast(data.msg || "已保存", 4200);
+  await refreshData(false);
+}
+
+async function cancelPendingRules() {
+  const { data } = await apiCall("health_cancel_pending", {});
+  showToast(data.msg || "已撤销", 3000);
+  await refreshData(false);
+}
+
+async function gameQuotaAction(gid, act) {
+  const { data } = await apiCall(act, null, `&game=${gid}`);
+  showToast(data.msg || "已操作", 3500);
+  await refreshData(false);
+}
+
+function saveTokenManual() {
+  const v = document.getElementById("tokenInput").value.trim();
+  if (!v || v.includes("•")) { showToast("请输入真实密钥"); return; }
+  localStorage.setItem(TOKEN_KEY, v);
+  showToast("密钥已保存至本机");
+  renderRules();
+}
+
+function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  showToast("已清除本机密钥");
+  renderRules();
+}
+
+// 初始化 UI 与定时刷新
+setFocusMode(focusMode);
+if (window.MeditationUI) window.MeditationUI.init();
+refreshData(false);
+setInterval(renderHeroAndTimers, 1000);
+setInterval(() => refreshData(false), 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshData(false); });
+</script>
+<script src="meditation.js"></script>
+<script>
+if (window.MeditationUI) {
+  window.MeditationUI.init();
+  (function handleQuickMedQuery() {
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      const rawMin = qs.get("quick_med");
+      if (!rawMin) return;
+      const mins = Math.max(1, Math.min(120, parseInt(rawMin, 10) || 5));
+      const modeParam = qs.get("med_mode");
+      if (modeParam === "face" || modeParam === "yoga") {
+        window.MeditationUI.setMode(modeParam);
+      }
+      if ([5, 10, 15, 20].includes(mins)) {
+        window.MeditationUI.selectMin(mins);
+      } else {
+        window.MeditationUI.setCustomMin(mins);
+      }
+      if (window.history && window.history.replaceState) {
+        qs.delete("quick_med");
+        qs.delete("med_mode");
+        const cleanQuery = qs.toString();
+        const cleanUrl = window.location.pathname + (cleanQuery ? "?" + cleanQuery : "") + (window.location.hash || "");
+        window.history.replaceState({}, "", cleanUrl);
+      }
+      if (typeof switchTab === "function") switchTab("action");
+      setTimeout(() => {
+        if (window.getToken && window.getToken()) {
+          window.MeditationUI.openPrep();
+        } else {
+          if (typeof showToast === "function") showToast("请先在「规则」页保存守卫密钥，即可直接开始冥想", 3500);
+          if (typeof switchTab === "function") switchTab("rules");
+        }
+      }, 150);
+    } catch (e) {}
+  })();
+}
+</script>
+</body>
+</html>
