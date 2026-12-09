@@ -1,4 +1,4 @@
-const CACHE_NAME = "mbsr-8week-v6";
+const CACHE_NAME = "mbsr-8week-v7";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

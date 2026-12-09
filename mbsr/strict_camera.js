@@ -539,7 +539,7 @@ export function createStrictCameraController(deps) {
     }
     const meanLuma = sumLuma / curGray.length;
     if (meanLuma < 14) ST.darkFrames += 1;
-    if (ST.prevTinyGray && (diffSum / curGray.length) < 1.15) ST.staticFrames += 1;
+    if (ST.prevTinyGray && (diffSum / curGray.length) < 0.25) ST.staticFrames += 1;
     ST.prevTinyGray = curGray;
 
     // 左下角叠加 MM:SS 时间戳
