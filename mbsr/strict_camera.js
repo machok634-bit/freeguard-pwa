@@ -78,6 +78,7 @@ export function createStrictCameraController(deps) {
     sampledCollages: [],
     lastSubmitPayload: null,
     pendingJobId: "",
+    isStarting: false,
   };
 
   function el(id) { return document.getElementById(id); }
@@ -384,6 +385,7 @@ export function createStrictCameraController(deps) {
     ST.dosageTier = dosageTier;
     ST.weekNum = weekNum;
     ST.isTestRun = !!opts.isTestRun;
+    ST.isStarting = false;
     ST.session = null;
     ST.yogaFile = null;
     ST.framesCount = 0;
@@ -573,55 +575,61 @@ export function createStrictCameraController(deps) {
   }
 
   async function beginPractice(isTestRun) {
-    stopPreviewAudio();
-    unlockAudioForIOS();
-    Chime.ensure();
-    const tr = ST.track;
-    if (!isTestRun && tr.isVideo && ST.yogaMode === "inline_video" && !ST.yogaFile) {
-      showToast("请先点击「选取本地瑜伽 MP4 文件」，或切换到「电脑放视频 · 手机纯监考」", 3200);
-      return;
-    }
-    if (!ST.stream) {
-      const camOk = await startCameraStream("strictSetupVideo");
-      if (!camOk) return;
-    }
+    if (ST.isStarting || ST.phase === "delay" || ST.phase === "running") return;
+    ST.isStarting = true;
+    try {
+      stopPreviewAudio();
+      unlockAudioForIOS();
+      Chime.ensure();
+      const tr = ST.track;
+      if (!isTestRun && tr.isVideo && ST.yogaMode === "inline_video" && !ST.yogaFile) {
+        showToast("请先点击「选取本地瑜伽 MP4 文件」，或切换到「电脑放视频 · 手机纯监考」", 3200);
+        return;
+      }
+      if (!ST.stream) {
+        const camOk = await startCameraStream("strictSetupVideo");
+        if (!camOk) return;
+      }
 
-    ST.isTestRun = !!isTestRun;
-    const targetMinutes = isTestRun
-      ? 1
-      : (ST.dosageTier === "fallback_20m" ? 20 : Math.max(8, Math.round((tr.durationSec || 1800) / 60)));
+      ST.isTestRun = !!isTestRun;
+      const targetMinutes = isTestRun
+        ? 1
+        : (ST.dosageTier === "fallback_20m" ? 20 : Math.max(8, Math.round((tr.durationSec || 1800) / 60)));
 
-    showToast("正在向云端签发严格模式监督会话...", 1600);
-    const res = await apiCall("mbsr_strict_session_start", {
-      practice_type: tr.id,
-      practice_label: tr.title,
-      dosage_tier: ST.dosageTier,
-      week: ST.weekNum,
-      target_minutes: targetMinutes,
-      is_test_run: isTestRun,
-    });
-    if (!res || !res.ok || !res.session) {
-      showToast(res?.msg || "签发监督会话失败，请检查网络与密钥", 3200);
-      return;
-    }
-    ST.session = res.session;
-    onStateSynced(res.mbsr);
-    ST.minReqSec = isTestRun ? 48 : Math.max(465, Number(res.session.min_required_minutes || 20) * 60 - 15);
-    ST.targetSec = targetMinutes * 60;
-    ST.captureIntervalSec = isTestRun ? 15 : Number(getState()?.strict?.capture_interval_sec || 20);
-    ST.nextCaptureSec = isTestRun ? 10 : ST.captureIntervalSec;
-    ST.framesCount = 0;
-    ST.darkFrames = 0;
-    ST.staticFrames = 0;
-    ST.prevTinyGray = null;
-    ST.pendingTiles = [];
-    ST.collages = [];
-    ST.tabSwitches = 0;
+      showToast("正在向云端签发严格模式监督会话...", 1600);
+      const res = await apiCall("mbsr_strict_session_start", {
+        practice_type: tr.id,
+        practice_label: tr.title,
+        dosage_tier: ST.dosageTier,
+        week: ST.weekNum,
+        target_minutes: targetMinutes,
+        is_test_run: isTestRun,
+      });
+      if (!res || !res.ok || !res.session) {
+        showToast(res?.msg || "签发监督会话失败，请检查网络与密钥", 3200);
+        return;
+      }
+      ST.session = res.session;
+      onStateSynced(res.mbsr);
+      ST.minReqSec = isTestRun ? 48 : Math.max(465, Number(res.session.min_required_minutes || 20) * 60 - 15);
+      ST.targetSec = targetMinutes * 60;
+      ST.captureIntervalSec = isTestRun ? 15 : Number(getState()?.strict?.capture_interval_sec || 20);
+      ST.nextCaptureSec = isTestRun ? 10 : ST.captureIntervalSec;
+      ST.framesCount = 0;
+      ST.darkFrames = 0;
+      ST.staticFrames = 0;
+      ST.prevTinyGray = null;
+      ST.pendingTiles = [];
+      ST.collages = [];
+      ST.tabSwitches = 0;
 
-    if (ST.delaySec > 0) {
-      enterDelayCountdown(ST.delaySec);
-    } else {
-      enterRunningPhase();
+      if (ST.delaySec > 0) {
+        enterDelayCountdown(ST.delaySec);
+      } else {
+        enterRunningPhase();
+      }
+    } finally {
+      ST.isStarting = false;
     }
   }
 
@@ -886,10 +894,12 @@ export function createStrictCameraController(deps) {
     if (ST.phase === "running" && ST.elapsedSec >= 30) {
       if (!confirm("练习正在抓拍监督中，放弃将不记入今日练习也不解除封锁，确定放弃吗？")) return;
     }
+    const sid = ST.session?.session_id || "";
+    ST.session = null;
     releaseMedia();
     ST.phase = "idle";
-    if (ST.session?.session_id) {
-      apiCall("mbsr_strict_session_cancel", { session_id: ST.session.session_id }).catch(() => {});
+    if (sid) {
+      apiCall("mbsr_strict_session_cancel", { session_id: sid }).catch(() => {});
     }
     const ov = el("strictOverlay");
     if (ov) { ov.classList.remove("show", "dark-dim"); ov.innerHTML = ""; }
