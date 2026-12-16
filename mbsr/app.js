@@ -612,7 +612,6 @@ function computeLocalProgress(st) {
   if (cw < 8) {
     if (fDates.length < 6) blockers.push(`本周正式练习已完成 ${fDates.length}/6 天`);
     if (daysElapsed < 7) blockers.push(`自然跨度需满 7 天（当前第 ${daysElapsed}/7 天）`);
-    if (doneMediaCount < reqIds.length) blockers.push(`本周核心视频与精读已完成 ${doneMediaCount}/${reqIds.length} 项`);
     if (cw === 4 && !reflectionDone) blockers.push("请先完成第 4 周中期自我评估");
   } else {
     if (daysElapsed < 5) blockers.push(`第 8 周收官建议满 5 天（当前第 ${daysElapsed}/5 天）`);
