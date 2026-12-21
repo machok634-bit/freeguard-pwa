@@ -518,6 +518,7 @@ input.wide { width: 100%; text-align: left; }
         <button class="pill log-filter" data-f="meditation" onclick="setLogFilter('meditation')">冥想</button>
         <button class="pill log-filter" data-f="jcc" onclick="setLogFilter('jcc')">金铲铲</button>
         <button class="pill log-filter" data-f="lolm" onclick="setLogFilter('lolm')">LOL手游</button>
+        <button class="pill log-filter" data-f="lol_pc" onclick="setLogFilter('lol_pc')">LOL端游</button>
       </div>
       <div id="logsList"></div>
     </div>
@@ -1093,13 +1094,19 @@ function renderHeroAndTimers() {
     }
   }
 
-  // 顺便刷新双游戏冷却跳秒
+  // 顺便刷新双游戏冷却跳秒 & LOL 端游等待/休息倒计时
   for (const gid of ["jcc", "lolm"]) {
     const el = document.getElementById("game-state-" + gid);
     const g = DATA.games[gid];
     if (el && g && g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
       el.textContent = `冷却中 ${fmtMMSS(g.unlock_timestamp - nowSec)}`;
     }
+  }
+  const pcEl = document.getElementById("game-state-lol_pc");
+  const lp = DATA.lol_pc;
+  if (pcEl && lp && lp.deadline_ts > nowSec && (lp.mode === "waiting" || lp.mode === "break")) {
+    const prefix = lp.mode === "waiting" ? "开玩等待" : "局间休息";
+    pcEl.textContent = `${prefix} ${fmtMMSS(lp.deadline_ts - nowSec)}`;
   }
 }
 
@@ -1130,7 +1137,7 @@ function renderSlots() {
 
 function renderGames() {
   const nowSec = nowServerSec();
-  const html = ["jcc", "lolm"].map(gid => {
+  const mobileHtml = ["jcc", "lolm"].map(gid => {
     const g = DATA.games[gid];
     if (!g) return "";
     let dots = "";
@@ -1161,10 +1168,71 @@ function renderGames() {
       </div>
     </div>`;
   }).join("");
-  document.getElementById("gamesGrid").innerHTML = html;
+
+  let pcHtml = "";
+  const lp = DATA.lol_pc;
+  if (lp && lp.installed) {
+    const limit = Math.max(0, Number(lp.game_limit ?? 2));
+    const played = Math.max(0, Number(lp.games_today ?? 0));
+    const rem = Math.max(0, Number(lp.remaining_games ?? Math.max(0, limit - played)));
+    let dots = "";
+    if (limit === 0) {
+      dots = `<span class="dot used"></span>`;
+    } else if (limit <= 10) {
+      for (let i = 0; i < limit; i++) {
+        dots += `<span class="dot ${i < played ? "used" : ""}"></span>`;
+      }
+    } else {
+      dots = `<span style="font-size:12px;font-weight:700;color:var(--muted)">已玩 ${played} / ${limit} 局（临时额度）</span>`;
+    }
+    const isEnded = !lp.enabled || !!lp.day_locked || rem <= 0;
+    let tagCls = "ok", tagText = `剩 ${rem} / ${limit} 局`;
+    if (!lp.enabled) {
+      tagCls = "lock"; tagText = "保护已关闭";
+    } else if (lp.in_active_match) {
+      tagCls = "cool"; tagText = lp.match_signal === "awaiting_reconnect_or_end" ? "等待重连/结算" : "本局进行中";
+    } else if (lp.external_locked) {
+      tagCls = "lock"; tagText = `全局联锁中`;
+    } else if (lp.mode === "waiting" && lp.deadline_ts > nowSec) {
+      tagCls = "cool"; tagText = `开玩等待 ${fmtMMSS(lp.deadline_ts - nowSec)}`;
+    } else if (lp.mode === "break" && lp.deadline_ts > nowSec) {
+      tagCls = "cool"; tagText = `局间休息 ${fmtMMSS(lp.deadline_ts - nowSec)}`;
+    } else if (lp.gate_open) {
+      tagCls = "ok"; tagText = `已放行 · 剩 ${rem} / ${limit} 局`;
+    } else if (lp.day_locked || rem <= 0) {
+      tagCls = "lock"; tagText = "今日已锁至 06:00";
+    } else {
+      tagCls = "ok"; tagText = `入口已锁 · 剩 ${rem} / ${limit} 局`;
+    }
+    const winTag = lp.pc_online ? "Win 在线" : "Win 离线";
+    const pendingTag = lp.pending_command_count > 0 ? ` · ${lp.pending_command_count} 条指令待同步` : "";
+    const brief = `${winTag} · 开启 ${lp.sessions_used || 0}/${lp.sessions_per_day || 1} 次${pendingTag}`;
+    pcHtml = `<div class="game-box" style="grid-column:1 / -1">
+      <div class="game-name">🖥 英雄联盟 · 端游（PC）</div>
+      <div class="dots">${dots}</div>
+      <div class="game-tag ${tagCls}" id="game-state-lol_pc">${tagText}</div>
+      <div class="game-sub">${brief}</div>
+      <div class="game-actions">
+        <button class="game-act-btn warn" ${!lp.enabled || lp.day_locked || rem <= 0 ? "disabled" : ""} onclick="reduceGameQuota('lol_pc')">−1 局</button>
+        <button class="game-act-btn stop" ${!lp.enabled || (lp.day_locked && !lp.in_active_match) ? "disabled" : ""} onclick="endGameToday('lol_pc')">今天就结束了</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById("gamesGrid").innerHTML = mobileHtml + pcHtml;
 }
 
 async function reduceGameQuota(gid) {
+  if (gid === "lol_pc") {
+    const lp = DATA && DATA.lol_pc;
+    if (!lp) return;
+    if ((lp.remaining_games ?? 0) <= 1) {
+      if (!confirm("确认将【英雄联盟 · 端游】今日额度再减 1 局？\n减完后剩余 0 局，Windows 同步后将锁定至明日 06:00（对局中则本局结束后落锁）。")) return;
+    }
+    const { data } = await apiCall("reduce_game_quota", null, "&game=lol_pc");
+    showToast(data.msg || "已下发减 1 局指令", 3500);
+    await refreshData(false);
+    return;
+  }
   const g = DATA && DATA.games && DATA.games[gid];
   if (!g) return;
   if (g.remaining_games <= 1) {
@@ -1176,6 +1244,13 @@ async function reduceGameQuota(gid) {
 }
 
 async function endGameToday(gid) {
+  if (gid === "lol_pc") {
+    if (!confirm("确定提前结束今日【英雄联盟 · 端游】所有额度吗？\nWindows 同步后将锁定至明日 06:00（若正在对局中则本局结束后落锁）。")) return;
+    const { data } = await apiCall("end_game_today", null, "&game=lol_pc");
+    showToast(data.msg || "已下发提前结束指令", 3800);
+    await refreshData(false);
+    return;
+  }
   const g = DATA && DATA.games && DATA.games[gid];
   if (!g) return;
   if (!confirm(`确定结束今日【${g.name}】所有额度吗？\n确认后今日剩余 0 局，将立即锁机至明日 06:00，无法撤销。`)) return;
