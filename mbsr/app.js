@@ -1310,6 +1310,7 @@ function renderToday() {
         ${cachedMark}
       </div>
       <div class="card-meta" style="margin-bottom:10px">${esc(primary.prepTip || "")}</div>
+      <div class="card-meta" style="margin-bottom:10px;color:var(--sage-dark)">💡 今日推荐仅作引导，实际做静坐冥想 / 身体扫描 / 瑜伽任一正念练习均可合格通过。</div>
       ${primary.localFile ? `<div class="local-path">📁 ${esc(primary.localFile)}</div>` : ""}
 
       <button class="btn ${prog.practiced_today ? "btn-soft" : "btn-sage"}" style="margin-top:8px" onclick="MBSRApp.startFormalPractice('${primary.id}', 'standard', ${cw})">
@@ -1319,6 +1320,11 @@ function renderToday() {
       </button>
 
       <div class="btn-row" style="margin-top:10px">
+        ${primary.id !== "sitting" ? `
+          <button class="btn btn-soft btn-sm" onclick="MBSRApp.startFormalPractice('sitting', 'standard', ${cw})">
+            🪷 改做自由静坐冥想
+          </button>
+        ` : ""}
         ${fallback ? `
           <button class="btn btn-soft btn-sm" onclick="MBSRApp.startFormalPractice('${fallback.id}', 'fallback_20m', ${cw})">
             ⏱️ 太忙？切保底版 (${esc(fallback.durationLabel)})
