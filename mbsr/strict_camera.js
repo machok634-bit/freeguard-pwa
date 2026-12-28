@@ -947,6 +947,11 @@ export function createStrictCameraController(deps) {
     const res = await apiCall("mbsr_strict_session_submit", payload, { keepalive: false });
     if (!res) return;
 
+    if (res.offline || (!res.ok && !res.authError && res.passed === undefined)) {
+      renderRetryResult("网络或云端请求暂时超时，您的拼图仍完整保存在手机内存中，请点击重试提交");
+      return;
+    }
+
     if (res.mbsr) onStateSynced(res.mbsr);
 
     if (res.status === "pending_mac_codex" && res.job_id) {
@@ -977,6 +982,7 @@ export function createStrictCameraController(deps) {
         </div>
         <div class="btn-row" style="margin-top:18px">
           <button class="btn btn-soft btn-sm" onclick="MBSRStrictCam.pollOnce()">↻ 立即刷新结果</button>
+          <button class="btn btn-soft btn-sm" onclick="MBSRStrictCam.retrySubmit()">🔄 重新提交拼图</button>
           <button class="btn btn-soft btn-sm" onclick="MBSRStrictCam.closeSetup()">先收起后台等待</button>
         </div>
       </div>
@@ -996,6 +1002,11 @@ export function createStrictCameraController(deps) {
   async function pollOnce() {
     const res = await apiCall("mbsr_strict_job_status", { job_id: ST.pendingJobId });
     if (!res || !res.ok) return;
+    if (res.offline || (!res.ok && !res.authError && res.passed === undefined)) {
+      renderRetryResult("网络或云端请求暂时超时，您的拼图仍完整保存在手机内存中，请点击重试提交");
+      return;
+    }
+
     if (res.mbsr) onStateSynced(res.mbsr);
     if (res.job && (res.job.status === "pending" || res.job.status === "processing")) {
       return;
@@ -1011,6 +1022,13 @@ export function createStrictCameraController(deps) {
         record: (res.mbsr?.formal_logs || [])[0] || null,
         msg: res.last_verdict.reason,
       });
+      return;
+    }
+    if (ST.lastSubmitPayload) {
+      renderRetryResult("云端未查到本次终审任务（可能因提交写入云端瞬时抖动丢失），您的拼图仍在手机内存中，点下方可直接重试提交。");
+    } else {
+      const m = el("strictPollMsg");
+      if (m) m.textContent = "云端未找到该终审任务记录，请返回今日正念页面查看最新状态或联系管理员补录。";
     }
   }
 
