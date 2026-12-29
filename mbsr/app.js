@@ -1265,7 +1265,7 @@ function renderToday() {
       ` : ""}
       ${prog.can_advance ? `
         <button class="btn btn-amber" style="margin-top:12px" onclick="MBSRApp.advanceWeek()">
-          ${cw < 8 ? `✨ 本周已圆满！解锁第 ${cw + 1} 周 →` : "🎓 完成第 8 周毕业仪式 →"}
+          ${cw < 8 ? (prog.is_rest_day ? `✨ 提前解锁第 ${cw + 1} 周（今日仍享休息日豁免）→` : `✨ 本周已圆满！解锁第 ${cw + 1} 周 →`) : "🎓 完成第 8 周毕业仪式 →"}
         </button>
       ` : `
         <div class="card-meta" style="margin-top:10px">
@@ -2951,6 +2951,10 @@ const MBSRApp = {
     if (!p.can_advance) {
       showToast((p.advance_blockers || []).join("；"), 3500);
       return;
+    }
+    if (p.is_rest_day && Number(STATE.current_week || 1) < 8) {
+      const ok = window.confirm("今天是本周第 7 天休息日，你可以直接休息一整天，明天再解锁下一周。\n\n确定现在提前进入下一周吗？（即使现在解锁，今天依然享有休息日豁免，不会被严格模式死线封锁）");
+      if (!ok) return;
     }
     const today = getLogicalTodayStr();
     await commitWithCloud(
