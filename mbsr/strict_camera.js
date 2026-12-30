@@ -65,6 +65,7 @@ export function createStrictCameraController(deps) {
     minReqSec: 1200,
     targetSec: 1800,
     tabSwitches: 0,
+    lastTabSwitchTs: 0,
 
     // 20s 抓拍与 3x2 拼图缓存
     nextCaptureSec: 20,
@@ -397,6 +398,7 @@ export function createStrictCameraController(deps) {
     ST.sampledCollages = [];
     ST.lastSubmitPayload = null;
     ST.tabSwitches = 0;
+    ST.lastTabSwitchTs = 0;
     await renderSetupView();
   }
 
@@ -622,6 +624,7 @@ export function createStrictCameraController(deps) {
       ST.pendingTiles = [];
       ST.collages = [];
       ST.tabSwitches = 0;
+      ST.lastTabSwitchTs = 0;
 
       if (ST.delaySec > 0) {
         enterDelayCountdown(ST.delaySec);
@@ -1088,7 +1091,11 @@ export function createStrictCameraController(deps) {
 
   document.addEventListener("visibilitychange", () => {
     if (ST.phase === "running" && document.visibilityState === "hidden") {
-      ST.tabSwitches += 1;
+      const now = Date.now();
+      if (now - (ST.lastTabSwitchTs || 0) >= 5000) {
+        ST.tabSwitches += 1;
+        ST.lastTabSwitchTs = now;
+      }
     }
   });
 
