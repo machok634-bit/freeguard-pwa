@@ -193,6 +193,46 @@ html, body {
 .game-act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .game-act-btn.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(234,88,12,0.25); }
 .game-act-btn.stop { background: var(--red-soft); color: var(--red); border-color: rgba(220,38,38,0.28); }
+.game-act-btn.bw { background: var(--blue-soft); color: var(--blue); border-color: rgba(37,99,235,0.24); }
+.bw-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.bw-chip {
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.bw-chip.active { background: var(--red-soft); color: var(--red); }
+.bw-chip.upcoming { background: var(--amber-soft); color: var(--amber); }
+.bw-chip.ended { background: var(--pill-bg); color: var(--muted); text-decoration: line-through; }
+.bw-bar {
+  background: var(--amber-soft); color: var(--text); border: 1px solid rgba(234,88,12,0.25);
+  border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 600;
+  margin-bottom: 10px; display: none; justify-content: space-between; align-items: center; gap: 8px;
+}
+.bw-bar.show { display: flex; }
+.bw-card {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 13px;
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.bw-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px; font-weight: 700; margin-bottom: 6px;
+}
+.bw-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 0; border-top: 1px dashed var(--border); font-size: 12px;
+}
+.bw-time-grid {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; margin-top: 6px;
+}
+.bw-time-grid input[type="time"] { width: 100%; text-align: center; padding: 7px 6px; font-size: 13px; }
+.bw-del-btn {
+  border: none; background: var(--pill-bg); color: var(--muted); border-radius: 8px;
+  padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.bw-head-btn {
+  border: 1px solid rgba(37,99,235,0.28); background: var(--blue-soft); color: var(--blue);
+  border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.bw-modal { max-height: 86vh; overflow-y: auto; }
 
 /* Tab 2 Insights */
 .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -444,9 +484,13 @@ input.wide { width: 100%; text-align: left; }
     <!-- 今日游戏额度 -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">🎮 今日游戏额度</div>
-        <div class="card-meta">06:00 每日刷新</div>
+        <div>
+          <div class="card-title">🎮 今日游戏额度</div>
+          <div class="card-meta">06:00 每日刷新 · 禁玩时段仅限当日</div>
+        </div>
+        <button class="bw-head-btn" onclick="openBlackoutModal('unified')">🗓 禁玩时段统筹</button>
       </div>
+      <div class="bw-bar" id="gamesBlackoutBar"></div>
       <div class="grid-2" id="gamesGrid"></div>
     </div>
   </section>
@@ -712,6 +756,50 @@ input.wide { width: 100%; text-align: left; }
     <div class="metric-grid" id="medResMetrics" style="width:100%"></div>
     <button id="medRetryBtn" class="btn btn-amber" style="display:none;margin-top:8px" onclick="MeditationUI.retry()">🔄 重试云端终审</button>
     <button class="btn btn-primary" style="margin-top:8px" onclick="MeditationUI.close()">返回行动台</button>
+  </div>
+</div>
+
+<!-- 三游戏今日禁玩时段弹窗（单游戏 / 统筹统一 / 统筹分别） -->
+<div id="blackoutModal" class="modal-mask" onclick="if(event.target===this)closeBlackoutModal()">
+  <div class="modal bw-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+      <h3 id="bwModalTitle" style="margin:0;font-size:17px">🗓 今日禁玩时段统筹</h3>
+      <button class="bw-del-btn" onclick="closeBlackoutModal()">关闭</button>
+    </div>
+    <p id="bwModalSub" style="margin:0 0 10px;font-size:12px;color:var(--muted)">仅对今日有效（明日 06:00 自动清空）；生效中不可撤销，未开始可取消。</p>
+    <div id="bwSingleSwitchWrap" style="display:none;margin-bottom:10px">
+      <button class="game-act-btn bw" onclick="openBlackoutModal('unified')">切到三游戏统筹面板（统一 / 分别） →</button>
+    </div>
+    <div id="bwModeSeg" class="seg">
+      <button id="bwTabUnified" class="active" onclick="switchBlackoutMode('unified')">三游戏统一设定</button>
+      <button id="bwTabSeparate" onclick="switchBlackoutMode('separate')">三游戏分别设定</button>
+    </div>
+
+    <!-- 模式 A：统一设定（或单游戏快捷设定） -->
+    <div id="bwUnifiedPane">
+      <div class="pill-row" style="margin-bottom:8px">
+        <button class="pill" onclick="applyBlackoutPreset('dur', 60)">现在起 1h</button>
+        <button class="pill" onclick="applyBlackoutPreset('dur', 120)">现在起 2h</button>
+        <button class="pill" onclick="applyBlackoutPreset('dur', 180)">现在起 3h</button>
+        <button class="pill" onclick="applyBlackoutPreset('range', '14:00', '18:00')">14:00–18:00</button>
+        <button class="pill" onclick="applyBlackoutPreset('range', '20:00', '23:59')">20:00–23:59</button>
+        <button class="pill" onclick="applyBlackoutPreset('to_morning', 0)">至明早 06:00</button>
+      </div>
+      <div class="bw-time-grid">
+        <input type="time" id="bwUniStart" />
+        <span style="font-size:12px;color:var(--muted);font-weight:700">至</span>
+        <input type="time" id="bwUniEnd" />
+      </div>
+      <input type="text" class="wide" id="bwUniReason" maxlength="40" placeholder="原因备注（可选，如：专注工作 / 晚上早睡）" style="margin-top:8px;font-size:13px" />
+      <button id="bwUniSubmitBtn" class="btn btn-danger" style="margin-top:10px" onclick="submitUnifiedBlackout()">🚫 一键对 3 款游戏生效（仅限今日）</button>
+      <div id="bwExistingList" style="margin-top:12px"></div>
+    </div>
+
+    <!-- 模式 B：三游戏分别设定 -->
+    <div id="bwSeparatePane" style="display:none">
+      <div id="bwSeparateCards"></div>
+      <button class="btn btn-primary" style="margin-top:4px" onclick="submitAllSeparateBlackouts()">💾 一键保存上方已填的单独设定</button>
+    </div>
   </div>
 </div>
 
@@ -1094,19 +1182,26 @@ function renderHeroAndTimers() {
     }
   }
 
-  // 顺便刷新双游戏冷却跳秒 & LOL 端游等待/休息倒计时
+  // 顺便刷新三游戏冷却/禁玩倒计时 & LOL 端游等待/休息倒计时
   for (const gid of ["jcc", "lolm"]) {
     const el = document.getElementById("game-state-" + gid);
     const g = DATA.games[gid];
-    if (el && g && g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
+    if (!el || !g) continue;
+    if (g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
       el.textContent = `冷却中 ${fmtMMSS(g.unlock_timestamp - nowSec)}`;
+    } else if (g.lock_status === "BLACKOUT" && g.blackout_until_ts > nowSec) {
+      el.textContent = `🚫 禁玩中 ${fmtMMSS(g.blackout_until_ts - nowSec)}`;
     }
   }
   const pcEl = document.getElementById("game-state-lol_pc");
   const lp = DATA.lol_pc;
-  if (pcEl && lp && lp.deadline_ts > nowSec && (lp.mode === "waiting" || lp.mode === "break")) {
-    const prefix = lp.mode === "waiting" ? "开玩等待" : "局间休息";
-    pcEl.textContent = `${prefix} ${fmtMMSS(lp.deadline_ts - nowSec)}`;
+  if (pcEl && lp) {
+    if (lp.blackout_active && lp.blackout_until_ts > nowSec && !lp.day_locked && !lp.in_active_match) {
+      pcEl.textContent = `🚫 禁玩中 ${fmtMMSS(lp.blackout_until_ts - nowSec)}`;
+    } else if (lp.deadline_ts > nowSec && (lp.mode === "waiting" || lp.mode === "break")) {
+      const prefix = lp.mode === "waiting" ? "开玩等待" : "局间休息";
+      pcEl.textContent = `${prefix} ${fmtMMSS(lp.deadline_ts - nowSec)}`;
+    }
   }
 }
 
@@ -1135,8 +1230,41 @@ function renderSlots() {
   document.getElementById("slotsGrid").innerHTML = html;
 }
 
+function renderBlackoutChips(windows) {
+  const list = (Array.isArray(windows) ? windows : []).filter(w => w.status !== "ended");
+  if (!list.length) return "";
+  return `<div class="bw-chips">${list.slice(0, 3).map(w => {
+    const ico = w.status === "active" ? "🔒" : "⏳";
+    return `<span class="bw-chip ${w.status}">${ico} ${w.start_str}–${w.end_str}</span>`;
+  }).join("")}</div>`;
+}
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
 function renderGames() {
   const nowSec = nowServerSec();
+  let activeCount = 0;
+  let upcomingCount = 0;
+  for (const obj of [DATA.games && DATA.games.jcc, DATA.games && DATA.games.lolm, DATA.lol_pc]) {
+    if (!obj || !Array.isArray(obj.blackout_windows)) continue;
+    for (const w of obj.blackout_windows) {
+      if (w.status === "active") activeCount++;
+      else if (w.status === "upcoming") upcomingCount++;
+    }
+  }
+  const bwBar = document.getElementById("gamesBlackoutBar");
+  if (bwBar) {
+    if (activeCount > 0 || upcomingCount > 0) {
+      bwBar.classList.add("show");
+      bwBar.innerHTML = `<span>🚫 今日禁玩时段：${activeCount} 条生效中 · ${upcomingCount} 条待生效</span><button class="bw-del-btn" style="color:var(--blue);background:var(--card)" onclick="openBlackoutModal('unified')">统筹管理</button>`;
+    } else {
+      bwBar.classList.remove("show");
+      bwBar.innerHTML = "";
+    }
+  }
+
   const mobileHtml = ["jcc", "lolm"].map(gid => {
     const g = DATA.games[gid];
     if (!g) return "";
@@ -1153,6 +1281,8 @@ function renderGames() {
     let tagCls = "ok", tagText = `剩 ${g.remaining_games} / ${g.quota_today} 局`;
     if (g.lock_status === "COOLDOWN_10M" && g.unlock_timestamp > nowSec) {
       tagCls = "cool"; tagText = `冷却中 ${fmtMMSS(g.unlock_timestamp - nowSec)}`;
+    } else if (g.lock_status === "BLACKOUT" && g.blackout_until_ts > nowSec) {
+      tagCls = "lock"; tagText = `🚫 禁玩中 ${fmtMMSS(g.blackout_until_ts - nowSec)}`;
     } else if (isEnded) {
       tagCls = "lock"; tagText = "今日已锁至 06:00";
     }
@@ -1161,10 +1291,12 @@ function renderGames() {
       <div class="game-name">${g.name}</div>
       <div class="dots">${dots}</div>
       <div class="game-tag ${tagCls}" id="game-state-${gid}">${tagText}</div>
+      ${renderBlackoutChips(g.blackout_windows)}
       <div class="game-sub">${brief}</div>
       <div class="game-actions">
         <button class="game-act-btn warn" ${isEnded ? "disabled" : ""} onclick="reduceGameQuota('${gid}')">−1 局</button>
         <button class="game-act-btn stop" ${isEnded ? "disabled" : ""} onclick="endGameToday('${gid}')">今天就结束了</button>
+        <button class="game-act-btn bw" onclick="openBlackoutModal('single', '${gid}')">🚫 禁玩时段</button>
       </div>
     </div>`;
   }).join("");
@@ -1191,6 +1323,8 @@ function renderGames() {
       tagCls = "lock"; tagText = "保护已关闭";
     } else if (lp.in_active_match) {
       tagCls = "cool"; tagText = lp.match_signal === "awaiting_reconnect_or_end" ? "等待重连/结算" : "本局进行中";
+    } else if (lp.blackout_active && lp.blackout_until_ts > nowSec && !lp.day_locked) {
+      tagCls = "lock"; tagText = `🚫 禁玩中 ${fmtMMSS(lp.blackout_until_ts - nowSec)}`;
     } else if (lp.external_locked) {
       tagCls = "lock"; tagText = `全局联锁中`;
     } else if (lp.mode === "waiting" && lp.deadline_ts > nowSec) {
@@ -1211,14 +1345,217 @@ function renderGames() {
       <div class="game-name">🖥 英雄联盟 · 端游（PC）</div>
       <div class="dots">${dots}</div>
       <div class="game-tag ${tagCls}" id="game-state-lol_pc">${tagText}</div>
+      ${renderBlackoutChips(lp.blackout_windows)}
       <div class="game-sub">${brief}</div>
-      <div class="game-actions">
+      <div class="game-actions" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
         <button class="game-act-btn warn" ${!lp.enabled || lp.day_locked || rem <= 0 ? "disabled" : ""} onclick="reduceGameQuota('lol_pc')">−1 局</button>
-        <button class="game-act-btn stop" ${!lp.enabled || (lp.day_locked && !lp.in_active_match) ? "disabled" : ""} onclick="endGameToday('lol_pc')">今天就结束了</button>
+        <button class="game-act-btn stop" ${!lp.enabled || (lp.day_locked && !lp.in_active_match) ? "disabled" : ""} onclick="endGameToday('lol_pc')">今天就结束</button>
+        <button class="game-act-btn bw" onclick="openBlackoutModal('single', 'lol_pc')">🚫 禁玩时段</button>
       </div>
     </div>`;
   }
   document.getElementById("gamesGrid").innerHTML = mobileHtml + pcHtml;
+}
+
+const BW_GAMES = [
+  { id: "jcc", name: "金铲铲之战", icon: "♟️" },
+  { id: "lolm", name: "英雄联盟手游", icon: "📱" },
+  { id: "lol_pc", name: "英雄联盟 · 端游", icon: "🖥" },
+];
+let bwMode = "unified"; // unified | separate | single
+let bwTargetGame = "all";
+
+function _fmtHHMMDate(d) {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function _gameBlackoutWindows(gid) {
+  if (!DATA) return [];
+  if (gid === "lol_pc") return (DATA.lol_pc && DATA.lol_pc.blackout_windows) || [];
+  return (DATA.games && DATA.games[gid] && DATA.games[gid].blackout_windows) || [];
+}
+
+function openBlackoutModal(mode = "unified", gid = "all") {
+  if (!DATA) { showToast("数据尚未同步，请稍候"); return; }
+  bwTargetGame = mode === "single" ? gid : "all";
+  const now = new Date(Date.now() + serverOffsetMs);
+  const later = new Date(now.getTime() + 2 * 3600 * 1000);
+  const startInput = document.getElementById("bwUniStart");
+  const endInput = document.getElementById("bwUniEnd");
+  if (!startInput.value) startInput.value = _fmtHHMMDate(now);
+  if (!endInput.value) endInput.value = _fmtHHMMDate(later);
+
+  document.getElementById("blackoutModal").classList.add("show");
+  if (mode === "single") {
+    bwMode = "single";
+    const meta = BW_GAMES.find(g => g.id === gid) || { name: gid, icon: "🎮" };
+    document.getElementById("bwModalTitle").textContent = `${meta.icon} ${meta.name} · 今日禁玩时段`;
+    document.getElementById("bwModeSeg").style.display = "none";
+    document.getElementById("bwSingleSwitchWrap").style.display = "block";
+    document.getElementById("bwUnifiedPane").style.display = "block";
+    document.getElementById("bwSeparatePane").style.display = "none";
+    document.getElementById("bwUniSubmitBtn").textContent = `🚫 设定【${meta.name}】今日禁玩`;
+    renderBlackoutExisting([gid]);
+  } else {
+    document.getElementById("bwModalTitle").textContent = "🗓 今日禁玩时段统筹";
+    document.getElementById("bwModeSeg").style.display = "grid";
+    document.getElementById("bwSingleSwitchWrap").style.display = "none";
+    document.getElementById("bwUniSubmitBtn").textContent = "🚫 一键对 3 款游戏生效（仅限今日）";
+    switchBlackoutMode(mode === "separate" ? "separate" : "unified");
+  }
+}
+
+function closeBlackoutModal() {
+  document.getElementById("blackoutModal").classList.remove("show");
+}
+
+function switchBlackoutMode(mode) {
+  bwMode = mode;
+  bwTargetGame = "all";
+  document.getElementById("bwTabUnified").classList.toggle("active", mode === "unified");
+  document.getElementById("bwTabSeparate").classList.toggle("active", mode === "separate");
+  document.getElementById("bwUnifiedPane").style.display = mode === "unified" ? "block" : "none";
+  document.getElementById("bwSeparatePane").style.display = mode === "separate" ? "block" : "none";
+  if (mode === "unified") {
+    renderBlackoutExisting(BW_GAMES.map(g => g.id));
+  } else {
+    renderBlackoutSeparate();
+  }
+}
+
+function applyBlackoutPreset(kind, a, b) {
+  const now = new Date(Date.now() + serverOffsetMs);
+  const startEl = document.getElementById("bwUniStart");
+  const endEl = document.getElementById("bwUniEnd");
+  if (kind === "dur") {
+    startEl.value = _fmtHHMMDate(now);
+    const end = new Date(now.getTime() + Number(a) * 60000);
+    // Cap at next 06:00 logical rollover
+    const cutoff = new Date(now);
+    cutoff.setHours(6, 0, 0, 0);
+    if (cutoff.getTime() <= now.getTime()) cutoff.setDate(cutoff.getDate() + 1);
+    const finalEnd = end.getTime() > cutoff.getTime() ? cutoff : end;
+    endEl.value = _fmtHHMMDate(finalEnd);
+  } else if (kind === "to_morning") {
+    startEl.value = _fmtHHMMDate(now);
+    endEl.value = "06:00";
+  } else if (kind === "range") {
+    startEl.value = a;
+    endEl.value = b;
+  }
+}
+
+function _bwRowsHtml(gid, windows) {
+  if (!windows.length) return `<div style="font-size:11px;color:var(--muted);padding:2px 0">今日暂未设置禁玩时段</div>`;
+  return windows.map(w => {
+    const statusTxt = w.status === "active" ? "🔒 生效中" : (w.status === "upcoming" ? "⏳ 待生效" : "✓ 已结束");
+    const statusColor = w.status === "active" ? "var(--red)" : (w.status === "upcoming" ? "var(--amber)" : "var(--muted)");
+    const cancelBtn = w.can_cancel
+      ? `<button class="bw-del-btn" onclick="cancelBlackoutWindow('${gid}', '${escHtml(w.id)}')">取消</button>`
+      : `<span style="font-size:10px;color:var(--muted)">${w.status === "active" ? "不可撤" : ""}</span>`;
+    const rsn = w.reason ? ` · ${escHtml(w.reason)}` : "";
+    return `<div class="bw-row">
+      <span><b style="color:${statusColor}">${statusTxt}</b> ${escHtml(w.start_str)}–${escHtml(w.end_str)}${rsn}</span>
+      ${cancelBtn}
+    </div>`;
+  }).join("");
+}
+
+function renderBlackoutExisting(gids) {
+  const wrap = document.getElementById("bwExistingList");
+  const blocks = gids.map(gid => {
+    const meta = BW_GAMES.find(g => g.id === gid) || { name: gid, icon: "🎮" };
+    const wins = _gameBlackoutWindows(gid);
+    return `<div class="bw-card" style="margin-bottom:8px">
+      <div class="bw-card-head"><span>${meta.icon} ${meta.name}</span><span style="font-size:11px;color:var(--muted)">${wins.length} 条</span></div>
+      ${_bwRowsHtml(gid, wins)}
+    </div>`;
+  });
+  wrap.innerHTML = `<div class="section-label" style="margin-bottom:6px">今日已设禁玩时段</div>` + blocks.join("");
+}
+
+function renderBlackoutSeparate() {
+  const wrap = document.getElementById("bwSeparateCards");
+  wrap.innerHTML = BW_GAMES.map(g => {
+    const wins = _gameBlackoutWindows(g.id);
+    return `<div class="bw-card">
+      <div class="bw-card-head"><span>${g.icon} ${g.name}</span><span style="font-size:11px;color:var(--muted)">${wins.length} 条</span></div>
+      ${_bwRowsHtml(g.id, wins)}
+      <div class="bw-time-grid" style="margin-top:8px">
+        <input type="time" id="bwSepStart-${g.id}" />
+        <span style="font-size:12px;color:var(--muted);font-weight:700">至</span>
+        <input type="time" id="bwSepEnd-${g.id}" />
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input type="text" id="bwSepReason-${g.id}" maxlength="40" placeholder="备注（可选）" style="flex:1;text-align:left;font-size:12px;padding:6px 8px" />
+        <button class="btn btn-ghost btn-sm" onclick="submitSingleSeparateBlackout('${g.id}')">+ 添加</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function submitUnifiedBlackout() {
+  if (!getToken()) { showToast("请先在「规则」页底部保存守卫密钥"); switchTab("rules"); closeBlackoutModal(); return; }
+  const start_time = (document.getElementById("bwUniStart").value || "").trim();
+  const end_time = (document.getElementById("bwUniEnd").value || "").trim();
+  const reason = (document.getElementById("bwUniReason").value || "").trim();
+  if (!start_time || !end_time) { showToast("请选择开始和结束时间"); return; }
+  const target = bwMode === "single" ? bwTargetGame : "all";
+  const label = target === "all" ? "全部 3 款游戏" : (BW_GAMES.find(g => g.id === target)?.name || target);
+  if (!confirm(`确认设定【${label}】今日 ${start_time}–${end_time} 禁玩吗？\n生效后在结束前不可撤销，明日 06:00 自动清空。`)) return;
+  const { data } = await apiCall("set_game_blackout", { game: target, start_time, end_time, reason });
+  showToast(data.msg || (data.ok ? "已设定" : "失败"), 3500);
+  if (data.ok) {
+    if (data.dashboard) { DATA = data.dashboard; renderAll(); } else { await refreshData(false); }
+    document.getElementById("bwUniReason").value = "";
+    renderBlackoutExisting(target === "all" ? BW_GAMES.map(g => g.id) : [target]);
+  }
+}
+
+async function submitSingleSeparateBlackout(gid) {
+  if (!getToken()) { showToast("请先在「规则」页底部保存守卫密钥"); switchTab("rules"); closeBlackoutModal(); return; }
+  const start_time = (document.getElementById(`bwSepStart-${gid}`).value || "").trim();
+  const end_time = (document.getElementById(`bwSepEnd-${gid}`).value || "").trim();
+  const reason = (document.getElementById(`bwSepReason-${gid}`).value || "").trim();
+  if (!start_time || !end_time) { showToast("请填写该游戏的开始和结束时间"); return; }
+  const { data } = await apiCall("set_game_blackout", { game: gid, start_time, end_time, reason });
+  showToast(data.msg || (data.ok ? "已添加" : "失败"), 3500);
+  if (data.ok) {
+    if (data.dashboard) { DATA = data.dashboard; renderAll(); } else { await refreshData(false); }
+    renderBlackoutSeparate();
+  }
+}
+
+async function submitAllSeparateBlackouts() {
+  if (!getToken()) { showToast("请先在「规则」页底部保存守卫密钥"); switchTab("rules"); closeBlackoutModal(); return; }
+  const entries = [];
+  for (const g of BW_GAMES) {
+    const st = (document.getElementById(`bwSepStart-${g.id}`).value || "").trim();
+    const et = (document.getElementById(`bwSepEnd-${g.id}`).value || "").trim();
+    const rs = (document.getElementById(`bwSepReason-${g.id}`).value || "").trim();
+    if (!st && !et) continue;
+    if (!st || !et) { showToast(`【${g.name}】请同时填写开始与结束时间`); return; }
+    entries.push({ game: g.id, start_time: st, end_time: et, reason: rs });
+  }
+  if (!entries.length) { showToast("请至少填写一款游戏的禁玩时段"); return; }
+  if (!confirm(`确认保存 ${entries.length} 款游戏的今日禁玩时段吗？\n生效后不可撤销，明日 06:00 自动清空。`)) return;
+  const { data } = await apiCall("set_game_blackout", { entries });
+  showToast(data.msg || (data.ok ? "已保存" : "失败"), 3500);
+  if (data.ok) {
+    if (data.dashboard) { DATA = data.dashboard; renderAll(); } else { await refreshData(false); }
+    renderBlackoutSeparate();
+  }
+}
+
+async function cancelBlackoutWindow(gid, windowId) {
+  if (!getToken()) { showToast("请先在「规则」页底部保存守卫密钥"); switchTab("rules"); closeBlackoutModal(); return; }
+  const { data } = await apiCall("remove_game_blackout", { game: gid, window_id: windowId });
+  showToast(data.msg || (data.ok ? "已取消" : "失败"), 3200);
+  if (data.ok) {
+    if (data.dashboard) { DATA = data.dashboard; renderAll(); } else { await refreshData(false); }
+    if (bwMode === "separate") renderBlackoutSeparate();
+    else renderBlackoutExisting(bwMode === "single" ? [bwTargetGame] : BW_GAMES.map(g => g.id));
+  }
 }
 
 async function reduceGameQuota(gid) {
