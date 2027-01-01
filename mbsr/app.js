@@ -767,55 +767,109 @@ async function pushLocalMergeQuietly() {
   return false;
 }
 
-async function refresh(manual = false) {
-  await LocalDirBridge.init();
-  CACHED_AUDIO_IDS = new Set(await OfflineAudioDB.listTrackIds());
-  const localSt = loadLocalFallback();
-  if (!STATE) {
-    STATE = localSt;
-    renderAll();
+let REFRESH_IN_FLIGHT = false;
+let LAST_AUTO_REFRESH_MS = 0;
+let BG_VERDICT_TIMER = null;
+let BG_VERDICT_UNTIL_MS = 0;
+
+function stopPendingVerdictRefresh() {
+  if (BG_VERDICT_TIMER) {
+    clearInterval(BG_VERDICT_TIMER);
+    BG_VERDICT_TIMER = null;
   }
+  BG_VERDICT_UNTIL_MS = 0;
+}
 
-  const token = getToken();
-  const headers = {};
-  if (token) headers["X-Guard-Token"] = token;
-
-  try {
-    const resp = await fetch(`${API_BASE}/?action=mbsr_status&t=${Date.now()}`, { headers });
-    const data = await resp.json();
-    if (data && data.ok && data.mbsr) {
-      CLOUD_REACHABLE = true;
-      CLOUD_AUTH_OK = !!data.auth_ok;
-      const cloudSt = normalizeState(data.mbsr);
-      const needMerge = isDirty() || hasMoreLocalProgress(localSt, cloudSt);
-      if (needMerge) {
-        STATE = mergeStatesLocally(localSt, cloudSt);
-        saveLocalMirror(STATE);
-        setDirty(true);
-        if (CLOUD_AUTH_OK) {
-          const mergedOk = await pushLocalMergeQuietly();
-          if (manual) showToast(mergedOk ? "已将本机记录合并同步至云端 ✅" : "合并同步稍后重试", 2200);
-        } else if (manual) {
-          showToast("已保留本机进度；绑定有效密钥后自动同步云端", 2600);
-        }
-      } else {
-        STATE = cloudSt;
-        saveLocalMirror(STATE);
-        setDirty(false);
-        if (manual) showToast("已同步云端最新进度 ✅", 1600);
-      }
-      updateSyncBanner();
-      renderAll();
+function startPendingVerdictRefresh() {
+  if (BG_VERDICT_TIMER) {
+    BG_VERDICT_UNTIL_MS = Math.max(BG_VERDICT_UNTIL_MS, Date.now() + 180000);
+    return;
+  }
+  const prevPracticed = !!STATE?.week_progress?.practiced_today;
+  BG_VERDICT_UNTIL_MS = Date.now() + 180000;
+  BG_VERDICT_TIMER = setInterval(async () => {
+    if (Date.now() > BG_VERDICT_UNTIL_MS) {
+      stopPendingVerdictRefresh();
       return;
     }
-  } catch {
-    CLOUD_REACHABLE = false;
-  }
+    if (document.visibilityState !== "visible") return;
+    if (MBSRStrictCam && MBSRStrictCam.isActive && MBSRStrictCam.isActive()) return;
+    await refresh(false);
+    const hasPending = !!STATE?.strict?.runtime?.pending_vision_job;
+    const nowPracticed = !!STATE?.week_progress?.practiced_today;
+    if (!hasPending || (!prevPracticed && nowPracticed)) {
+      stopPendingVerdictRefresh();
+      if (!prevPracticed && nowPracticed) {
+        showToast("🎉 Mac Codex 终审已通过，今日正念已完成！", 3600);
+      } else {
+        const lv = STATE?.strict?.runtime?.last_vision_verdict;
+        if (lv && lv.passed === false && lv.reason) {
+          showToast(lv.reason, 4000);
+        }
+      }
+    }
+  }, 4000);
+}
 
-  STATE = normalizeState(localSt);
-  updateSyncBanner();
-  if (manual) showToast("当前离线，所有改动均安全保存在本机", 2000);
-  renderAll();
+async function refresh(manual = false) {
+  if (REFRESH_IN_FLIGHT && !manual) return;
+  REFRESH_IN_FLIGHT = true;
+  LAST_AUTO_REFRESH_MS = Date.now();
+  try {
+    await LocalDirBridge.init();
+    CACHED_AUDIO_IDS = new Set(await OfflineAudioDB.listTrackIds());
+    const localSt = loadLocalFallback();
+    if (!STATE) {
+      STATE = localSt;
+      renderAll();
+    }
+
+    const token = getToken();
+    const headers = {};
+    if (token) headers["X-Guard-Token"] = token;
+
+    try {
+      const resp = await fetch(`${API_BASE}/?action=mbsr_status&t=${Date.now()}`, { headers });
+      const data = await resp.json();
+      if (data && data.ok && data.mbsr) {
+        CLOUD_REACHABLE = true;
+        CLOUD_AUTH_OK = !!data.auth_ok;
+        const cloudSt = normalizeState(data.mbsr);
+        const needMerge = isDirty() || hasMoreLocalProgress(localSt, cloudSt);
+        if (needMerge) {
+          STATE = mergeStatesLocally(localSt, cloudSt);
+          saveLocalMirror(STATE);
+          setDirty(true);
+          if (CLOUD_AUTH_OK) {
+            const mergedOk = await pushLocalMergeQuietly();
+            if (manual) showToast(mergedOk ? "已将本机记录合并同步至云端 ✅" : "合并同步稍后重试", 2200);
+          } else if (manual) {
+            showToast("已保留本机进度；绑定有效密钥后自动同步云端", 2600);
+          }
+        } else {
+          STATE = cloudSt;
+          saveLocalMirror(STATE);
+          setDirty(false);
+          if (manual) showToast("已同步云端最新进度 ✅", 1600);
+        }
+        updateSyncBanner();
+        renderAll();
+        if (STATE?.strict?.runtime?.pending_vision_job && !BG_VERDICT_TIMER) {
+          startPendingVerdictRefresh();
+        }
+        return;
+      }
+    } catch {
+      CLOUD_REACHABLE = false;
+    }
+
+    STATE = normalizeState(localSt);
+    updateSyncBanner();
+    if (manual) showToast("当前离线，所有改动均安全保存在本机", 2000);
+    renderAll();
+  } finally {
+    REFRESH_IN_FLIGHT = false;
+  }
 }
 
 // ---------- 课程日程与练习推算 ----------
@@ -3209,6 +3263,7 @@ const MBSRStrictCam = createStrictCameraController({
   OfflineAudioDB,
   LocalDirBridge,
   openNoteModal: (recordId, title) => MBSRModal.openPostStrictNote(recordId, title),
+  onBackgroundWait: () => startPendingVerdictRefresh(),
 });
 
 window.MBSRApp = MBSRApp;
@@ -3251,9 +3306,20 @@ setInterval(() => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       if (isDirty() && getToken()) pushLocalMergeQuietly();
-      if (STATE && STATE.current_week >= 1 && ACTIVE_TAB === "today") renderToday();
+      if (!(MBSRStrictCam && MBSRStrictCam.isActive && MBSRStrictCam.isActive())) {
+        if (Date.now() - LAST_AUTO_REFRESH_MS >= 3000) {
+          refresh(false);
+        } else if (STATE && STATE.current_week >= 1 && ACTIVE_TAB === "today") {
+          renderToday();
+        }
+      }
     }
   });
+  setInterval(() => {
+    if (document.visibilityState === "visible" && !(MBSRStrictCam && MBSRStrictCam.isActive && MBSRStrictCam.isActive())) {
+      if (Date.now() - LAST_AUTO_REFRESH_MS >= 25000) refresh(false);
+    }
+  }, 30000);
   refresh(false).then(() => {
     if ((window.location.hash || "").includes("stop")) {
       switchTab("toolkit");

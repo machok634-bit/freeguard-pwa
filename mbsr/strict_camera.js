@@ -13,6 +13,7 @@ export function createStrictCameraController(deps) {
     OfflineAudioDB,
     LocalDirBridge,
     openNoteModal,
+    onBackgroundWait,
   } = deps;
 
   // 持久化音频元素 + 静音 WAV，用于在用户点击瞬间解锁 iOS Safari 自动播放
@@ -58,6 +59,7 @@ export function createStrictCameraController(deps) {
     delayRemain: 0,
     runTimer: null,
     pollTimer: null,
+    pollInFlight: false,
     previewAudioTimer: null,
 
     startWallMs: 0,
@@ -131,6 +133,7 @@ export function createStrictCameraController(deps) {
     if (ST.delayTimer) { clearInterval(ST.delayTimer); ST.delayTimer = null; }
     if (ST.runTimer) { clearInterval(ST.runTimer); ST.runTimer = null; }
     if (ST.pollTimer) { clearInterval(ST.pollTimer); ST.pollTimer = null; }
+    ST.pollInFlight = false;
     if (ST.previewAudioTimer) { clearTimeout(ST.previewAudioTimer); ST.previewAudioTimer = null; }
     if (ST.stream) {
       ST.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
@@ -403,12 +406,16 @@ export function createStrictCameraController(deps) {
   }
 
   function closeSetup() {
+    const wasWaitingVerdict = ST.phase === "polling" || ST.phase === "submitting";
     releaseMedia();
     ST.phase = "idle";
     const ov = el("strictOverlay");
     if (ov) {
       ov.classList.remove("show", "dark-dim");
       ov.innerHTML = "";
+    }
+    if (wasWaitingVerdict && typeof onBackgroundWait === "function") {
+      onBackgroundWait();
     }
   }
 
@@ -971,6 +978,8 @@ export function createStrictCameraController(deps) {
   }
 
   function startPollingMacCodex(jobId, hintMsg, macOnline) {
+    if (ST.pollTimer) { clearInterval(ST.pollTimer); ST.pollTimer = null; }
+    ST.pollInFlight = false;
     ST.phase = "polling";
     ST.pendingJobId = jobId;
     const startedMs = Date.now();
@@ -990,8 +999,18 @@ export function createStrictCameraController(deps) {
         </div>
       </div>
     `;
+    setTimeout(() => {
+      if (ST.phase === "polling" && ST.pendingJobId === jobId) pollOnce();
+    }, 1200);
     ST.pollTimer = setInterval(async () => {
+      if (ST.phase !== "polling") {
+        clearInterval(ST.pollTimer);
+        ST.pollTimer = null;
+        return;
+      }
       if (Date.now() - startedMs > 120000) {
+        await pollOnce();
+        if (ST.phase !== "polling") return;
         clearInterval(ST.pollTimer);
         ST.pollTimer = null;
         const m = el("strictPollMsg");
@@ -1003,35 +1022,62 @@ export function createStrictCameraController(deps) {
   }
 
   async function pollOnce() {
-    const res = await apiCall("mbsr_strict_job_status", { job_id: ST.pendingJobId });
-    if (!res || !res.ok) return;
-    if (res.offline || (!res.ok && !res.authError && res.passed === undefined)) {
-      renderRetryResult("网络或云端请求暂时超时，您的拼图仍完整保存在手机内存中，请点击重试提交");
-      return;
-    }
+    if (ST.pollInFlight || ST.phase !== "polling") return;
+    ST.pollInFlight = true;
+    try {
+      const res = await apiCall("mbsr_strict_job_status", { job_id: ST.pendingJobId });
+      if (!res) return;
+      if (res.offline || (!res.ok && !res.authError)) {
+        const m = el("strictPollMsg");
+        if (m) m.textContent = "网络暂时波动，正在继续重试获取终审结果…";
+        return;
+      }
+      if (!res.ok) return;
 
-    if (res.mbsr) onStateSynced(res.mbsr);
-    if (res.job && (res.job.status === "pending" || res.job.status === "processing")) {
-      return;
-    }
-    clearInterval(ST.pollTimer);
-    ST.pollTimer = null;
-    if (res.last_verdict && res.last_verdict.job_id === ST.pendingJobId) {
-      renderFinalVerdict({
-        passed: !!res.last_verdict.passed,
-        unlocked: !!res.last_verdict.unlocked,
-        is_test_run: !!res.last_verdict.is_test_run,
-        verdict: res.last_verdict,
-        record: (res.mbsr?.formal_logs || [])[0] || null,
-        msg: res.last_verdict.reason,
-      });
-      return;
-    }
-    if (ST.lastSubmitPayload) {
-      renderRetryResult("云端未查到本次终审任务（可能因提交写入云端瞬时抖动丢失），您的拼图仍在手机内存中，点下方可直接重试提交。");
-    } else {
-      const m = el("strictPollMsg");
-      if (m) m.textContent = "云端未找到该终审任务记录，请返回今日正念页面查看最新状态或联系管理员补录。";
+      if (res.mbsr) onStateSynced(res.mbsr);
+      if (res.job && (res.job.status === "pending" || res.job.status === "processing")) {
+        const m = el("strictPollMsg");
+        if (m) {
+          m.textContent = res.job.status === "processing"
+            ? "Mac Codex 正在审阅拼图，预计数秒内完成…"
+            : "拼图已送达云端，等待 Mac Codex 认领审阅…";
+        }
+        return;
+      }
+      if (ST.pollTimer) {
+        clearInterval(ST.pollTimer);
+        ST.pollTimer = null;
+      }
+      if (res.last_verdict && res.last_verdict.job_id === ST.pendingJobId) {
+        renderFinalVerdict({
+          passed: !!res.last_verdict.passed,
+          unlocked: !!res.last_verdict.unlocked,
+          is_test_run: !!res.last_verdict.is_test_run,
+          verdict: res.last_verdict,
+          record: (res.mbsr?.formal_logs || [])[0] || null,
+          msg: res.last_verdict.reason,
+        });
+        return;
+      }
+      if (!ST.isTestRun && res.mbsr?.week_progress?.practiced_today && res.last_verdict?.passed) {
+        renderFinalVerdict({
+          passed: true,
+          unlocked: !!res.last_verdict.unlocked,
+          is_test_run: false,
+          verdict: res.last_verdict,
+          record: (res.mbsr?.formal_logs || [])[0] || null,
+          msg: res.last_verdict.reason || "今日正式练习已验收通过",
+        });
+        return;
+      }
+      if (ST.lastSubmitPayload) {
+        renderRetryResult("云端未查到本次终审任务（可能因提交写入云端瞬时抖动丢失），您的拼图仍在手机内存中，点下方可直接重试提交。");
+      } else {
+        const m = el("strictPollMsg");
+        if (m) m.textContent = "云端未找到该终审任务记录，请返回今日正念页面查看最新状态或联系管理员补录。";
+      }
+    } finally {
+      ST.pollInFlight = false;
     }
   }
 
@@ -1048,7 +1094,26 @@ export function createStrictCameraController(deps) {
     `;
   }
 
-  function retrySubmit() {
+  async function retrySubmit() {
+    const check = await apiCall("mbsr_strict_job_status", { job_id: ST.pendingJobId || "" });
+    if (check && check.ok) {
+      if (check.mbsr) onStateSynced(check.mbsr);
+      if (check.job && (check.job.status === "pending" || check.job.status === "processing")) {
+        startPollingMacCodex(check.job.job_id, "已找到云端待审任务，继续等待 Mac Codex 终审…", !!check.mbsr?.strict?.mac_online);
+        return;
+      }
+      if (!ST.isTestRun && check.mbsr?.week_progress?.practiced_today && check.last_verdict?.passed) {
+        renderFinalVerdict({
+          passed: true,
+          unlocked: !!check.last_verdict.unlocked,
+          is_test_run: false,
+          verdict: check.last_verdict,
+          record: (check.mbsr?.formal_logs || [])[0] || null,
+          msg: check.last_verdict.reason || "今日正式练习已验收通过",
+        });
+        return;
+      }
+    }
     if (ST.lastSubmitPayload) {
       submitCollagesPayload(ST.lastSubmitPayload);
     }
@@ -1096,12 +1161,15 @@ export function createStrictCameraController(deps) {
         ST.tabSwitches += 1;
         ST.lastTabSwitchTs = now;
       }
+    } else if (ST.phase === "polling" && document.visibilityState === "visible") {
+      pollOnce();
     }
   });
 
   return {
     openSetup,
     closeSetup,
+    isActive: () => ST.phase !== "idle",
     toggleFacing,
     setDelaySec,
     setYogaMode,
